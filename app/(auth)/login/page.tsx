@@ -60,7 +60,7 @@ export default function LoginPage() {
     try {
       await signIn.social({
         provider: 'google',
-        callbackURL: '/login',
+        callbackURL: '/auth/continue',
       });
     } catch {
       setError('Something went wrong with Google sign-in. Try again later.');
