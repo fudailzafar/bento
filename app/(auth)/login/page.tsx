@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
-import { LogInAnimation, LoginContent, goToOwnPage } from '@/components/auth';
+import LogInAnimation from '@/components/auth/log-in-animation';
+import LoginContent from '@/components/auth/log-in-content';
+import { goToOwnPage } from '@/components/auth/go-to-own-page';
 import type { LoginMethod } from '@/components/auth/log-in-content';
 import { FADE_EASE } from '@/components/auth/bento-ui';
 import { signIn, useSession } from '@/lib/auth-client';

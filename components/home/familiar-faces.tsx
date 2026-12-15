@@ -12,7 +12,7 @@ type User = {
 // bento.me/home's creatives, linking to their Bentos.
 const F = '/home/creatives';
 const users: User[] = [
-  { name: 'Rogie', avatar: `${F}/rogie.png`, href: 'http://bento.me/rogie' },
+  { name: 'Rogie', avatar: `${F}/rogie.webp`, href: 'http://bento.me/rogie' },
   {
     name: 'Josh Miller',
     avatar: `${F}/josh-miller.jpg`,
@@ -20,7 +20,7 @@ const users: User[] = [
   },
   {
     name: 'Andreas Storm',
-    avatar: `${F}/andreas-storm.png`,
+    avatar: `${F}/andreas-storm.webp`,
     href: 'http://bento.me/storm',
   },
   {
@@ -40,7 +40,7 @@ const users: User[] = [
   },
   {
     name: 'Hustlerani',
-    avatar: `${F}/hustlerani.png`,
+    avatar: `${F}/hustlerani.webp`,
     href: 'http://bento.me/hustlerani',
   },
   {
@@ -51,7 +51,7 @@ const users: User[] = [
   { name: 'Micode', avatar: `${F}/micode.jpg`, href: 'http://bento.me/micode' },
   {
     name: 'Jordi Bruin',
-    avatar: `${F}/jordi-bruin.png`,
+    avatar: `${F}/jordi-bruin.webp`,
     href: 'http://bento.me/jordi',
   },
 ];

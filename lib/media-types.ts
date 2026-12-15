@@ -39,3 +39,7 @@ export function extensionFor(contentType: string): string | null {
 
 export const maxBytesFor = (kind: MediaKind) =>
   kind === 'video' ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+
+// Every upload gets a new random name and is never changed, so browsers may
+// keep it for good.
+export const UPLOAD_CACHE_CONTROL = 'public, max-age=31536000, immutable';

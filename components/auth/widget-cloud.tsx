@@ -160,7 +160,7 @@ export function RealisticCloud({ state }: { state: CloudState }) {
               tile.span
             )}
           >
-            <img src={`/auth/${tile.id}.png`} alt="" className="h-full w-full object-cover" />
+            <img src={`/auth/${tile.id}.webp`} alt="" className="h-full w-full object-cover" />
             <div className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_1px_rgba(0,0,0,.09)]" />
           </FloatingTile>
         ))}

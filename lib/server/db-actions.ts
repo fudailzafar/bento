@@ -1,3 +1,4 @@
+import { after } from 'next/server';
 import { prisma } from '@/lib/server/db';
 import { PageDataSchema, parseBlockData, type PageData } from '@/lib/blocks';
 import { z } from 'zod';
@@ -79,20 +80,19 @@ export async function getEditablePage(userId: string) {
   };
 }
 
+// Forgets the clicks of blocks that were deleted. Nobody waits for this, so it
+// runs once the save has been answered.
+function cleanUpClicks(pageId: string, blockIds: string[]) {
+  after(() =>
+    dropClicksOfRemovedBlocks(pageId, blockIds).catch((error) =>
+      console.error('Click cleanup failed:', error)
+    )
+  );
+}
+
 // Replaces the page with `pageData`, but only if it is still at
 // `expectedVersion`; otherwise another tab or device saved first and this
 // throws PageConflictError. Returns the new version.
-// A saved page replaces what the public sees and forgets the clicks of
-// blocks that were deleted.
-async function afterPageSaved(userId: string, blockIds: string[]) {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { username: true, page: { select: { id: true } } },
-  });
-  invalidateProfile(user?.username);
-  if (user?.page) await dropClicksOfRemovedBlocks(user.page.id, blockIds);
-}
-
 export async function savePage(
   userId: string,
   pageData: PageData,
@@ -109,7 +109,13 @@ export async function savePage(
     const { blocks, ...fields } = validated;
     const version = expectedVersion + 1;
 
-    await prisma.$transaction(async (tx) => {
+    // Looked up alongside the save rather than after it, but only awaited once
+    // the transaction is done: it needs a connection of its own, and waiting
+    // for one while holding another could lock up a busy pool. If it fails the
+    // page is still saved, and the public copy expires on its own.
+    const username = getUsernameById(userId).catch(() => null);
+
+    const pageId = await prisma.$transaction(async (tx) => {
       let pageId: string;
       if (expectedVersion === 0) {
         // No page yet: a second creator hits the unique userId.
@@ -118,17 +124,13 @@ export async function savePage(
         ).id;
       } else {
         // The version in the filter makes the check and the write one step.
-        const { count } = await tx.page.updateMany({
+        const [page] = await tx.page.updateManyAndReturn({
           where: { userId, version: expectedVersion },
           data: { ...fields, version },
+          select: { id: true },
         });
-        if (count === 0) throw new PageConflictError();
-        pageId = (
-          await tx.page.findUniqueOrThrow({
-            where: { userId },
-            select: { id: true },
-          })
-        ).id;
+        if (!page) throw new PageConflictError();
+        pageId = page.id;
       }
 
       // Replace all blocks in one go — matches the editor's "save whole page" pattern
@@ -152,9 +154,12 @@ export async function savePage(
           })),
         });
       }
+      return pageId;
     });
-    await afterPageSaved(
-      userId,
+    // The public sees the saved page from here on.
+    invalidateProfile(await username);
+    cleanUpClicks(
+      pageId,
       blocks.map((block) => block.id)
     );
     return version;

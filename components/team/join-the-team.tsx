@@ -14,9 +14,9 @@ const JOBS_URL =
 
 const team = [
   { name: "Sélim's Bento", href: 'http://bento.me/selim', avatar: `${T}/selim.png`, hoverAll: true },
-  { name: "Mugeeb's Bento", href: 'http://bento.me/gumbee', avatar: `${T}/mugeeb.png` },
+  { name: "Mugeeb's Bento", href: 'http://bento.me/gumbee', avatar: `${T}/mugeeb.webp` },
   { name: "Eike's Bento", href: 'http://bento.me/eike', avatar: `${T}/eike.png` },
-  { name: "Valerie's Bento", href: 'http://bento.me/valerie', avatar: `${T}/valerie.png` },
+  { name: "Valerie's Bento", href: 'http://bento.me/valerie', avatar: `${T}/valerie.webp` },
 ];
 
 type Slide =

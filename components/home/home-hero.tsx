@@ -5,8 +5,8 @@ import {
   bentoEase,
   bentoLoginEase,
   bentoScrollEase,
-} from '@/lib';
-import { useMediaQuery } from '@/hooks';
+} from '@/lib/animation';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import {
   motion,
   useScroll,
@@ -103,7 +103,7 @@ const HERO_CARDS: HeroCard[] = [
     scrollRotate: 20,
   },
   {
-    src: '/home/bento/hero-verge.png',
+    src: '/home/bento/hero-verge.webp',
     width: 390,
     height: 175,
     position: 'bottom-[350px] left-[-540px]',
@@ -129,7 +129,7 @@ const HERO_CARDS: HeroCard[] = [
     scrollRotate: 30,
   },
   {
-    src: '/home/bento/hero-substack.png',
+    src: '/home/bento/hero-substack.webp',
     width: 175,
     height: 390,
     position: 'top-[180px] right-[-440px]',

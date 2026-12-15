@@ -1,4 +1,4 @@
-import { ResetPasswordContent } from '@/components/auth';
+import ResetPasswordContent from '@/components/auth/reset-password-content';
 
 // Like bento, /reset-password?email=… prefills the email (login's "Reset
 // Password" link passes it) and ?state=expired-token follows an expired link.

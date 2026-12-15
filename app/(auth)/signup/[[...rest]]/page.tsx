@@ -1,4 +1,4 @@
-import { SignupContent } from '@/components/auth';
+import SignupContent from '@/components/auth/sign-up-content';
 
 // Like bento, /signup?handle=name (from an unclaimed handle's "Claim Handle
 // Now") opens directly on the account step with that handle.

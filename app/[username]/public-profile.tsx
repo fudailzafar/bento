@@ -1,8 +1,11 @@
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
-import { PublicPortfolio } from '@/components/bento';
-import { ProfileCta, TrackView, type ProfileViewer } from '@/components/common';
-import { ClaimUsername } from '@/components/auth';
+// Imported file by file, not through the folders' index files: those also
+// export the editor and onboarding, which visitors would then download.
+import { PublicPortfolio } from '@/components/bento/preview/public-portfolio';
+import { ProfileCta, type ProfileViewer } from '@/components/common/profile-cta';
+import { TrackView } from '@/components/common/track-view';
+import ClaimUsername from '@/components/auth/claim-username';
 import { isReservedUsername, isValidUsername } from '@/lib/routes';
 import { getProfile } from '@/lib/server/profile';
 import { SITE_URL } from '@/lib/site';

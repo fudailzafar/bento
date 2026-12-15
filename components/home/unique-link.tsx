@@ -56,7 +56,7 @@ function UniqueLinkBox() {
         className={`${CARD} -bottom-[15%] left-[10%] rotate-2 max-[991px]:left-[6%] max-[479px]:hidden`}
       >
         <Image
-          src="/home/bento/spotifywidget2.png"
+          src="/home/bento/spotifywidget2.webp"
           alt=""
           width={390}
           height={175}

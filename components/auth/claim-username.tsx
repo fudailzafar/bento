@@ -132,12 +132,12 @@ export default function ClaimUsername({
       </div>
       <div className="flex-1" />
       <img
-        src="/home/claim-username-desktop.png"
+        src="/home/claim-username-desktop.webp"
         alt=""
         className="bento-claim-illustration -mb-3 mt-20 hidden max-w-[75%] -rotate-1 lg:block"
       />
       <img
-        src="/home/claim-username-mobile.png"
+        src="/home/claim-username-mobile.webp"
         alt=""
         className="bento-claim-illustration -mb-3 mt-20 max-w-[min(95%,400px)] -rotate-1 lg:hidden"
       />

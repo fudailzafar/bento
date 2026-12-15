@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
 import { Responsive, Layout } from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
@@ -27,13 +28,22 @@ import {
   readingOrder,
   withPhoneLayout,
 } from '@/lib/layout';
-import { CropEditor } from './editing/crop-editor';
 import { widgetRadius } from './editing/widget-radius';
 import { NO_DRAG } from './editing/no-drag';
 import { PRESS, PRESS_WHITE } from './editing/press';
-import { WidgetToolbar } from './editing/widget-toolbar';
-import { EditDrawer } from './editing/edit-drawer';
-import { MobileBar } from './editing/mobile-bar';
+
+// The editor's tools load only in the editor, so visitors never download them.
+const loadCropEditor = () => import('./editing/crop-editor');
+const CropEditor = dynamic(() => loadCropEditor().then((m) => m.CropEditor));
+const WidgetToolbar = dynamic(() =>
+  import('./editing/widget-toolbar').then((m) => m.WidgetToolbar)
+);
+const EditDrawer = dynamic(() =>
+  import('./editing/edit-drawer').then((m) => m.EditDrawer)
+);
+const MobileBar = dynamic(() =>
+  import('./editing/mobile-bar').then((m) => m.MobileBar)
+);
 
 type GridProps = React.ComponentProps<typeof Responsive>;
 
@@ -110,6 +120,11 @@ export function BentoGrid({
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Fetched ahead, so the first crop opens without a wait.
+  useEffect(() => {
+    if (isEditMode) loadCropEditor().catch(() => {});
+  }, [isEditMode]);
 
   useEffect(() => {
     if (!selectedId) return;

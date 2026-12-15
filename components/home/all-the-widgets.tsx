@@ -198,7 +198,7 @@ function DesktopColumns() {
       <motion.div style={{ y: col1 }} className={column}>
         <Widget
           href="https://jannabarrett.medium.com"
-          src={`${W}/tallmediumwidget.png`}
+          src={`${W}/tallmediumwidget.webp`}
           width={175}
           height={390}
           variant="tall"
@@ -206,7 +206,7 @@ function DesktopColumns() {
         <Placeholder n={2} />
         <Widget
           href="https://open.spotify.com/episode/776Sr5qTjunPv2dNkQoODq"
-          src={`${W}/tallspotifywidget.png`}
+          src={`${W}/tallspotifywidget.webp`}
           width={175}
           height={390}
           variant="tall"
@@ -221,21 +221,21 @@ function DesktopColumns() {
         </div>
         <Widget
           href="#"
-          src={`${W}/bigtextwidget.png`}
+          src={`${W}/bigtextwidget.webp`}
           width={390}
           height={390}
           variant="wide"
         />
         <Widget
           href="#"
-          src={`${W}/bigcalendlywidget.png`}
+          src={`${W}/bigcalendlywidget.webp`}
           width={390}
           height={390}
           variant="wide"
         />
         <Widget
           href="/home/mugeeb"
-          src={`${W}/mediumphotowidget.png`}
+          src={`${W}/mediumphotowidget.webp`}
           width={390}
           height={175}
           variant="wideShort"
@@ -254,7 +254,7 @@ function DesktopColumns() {
       <motion.div style={{ y: col3 }} className={column}>
         <Widget
           href="https://www.youtube.com/@Oliur/videos"
-          src={`${W}/bigyoutubewidget.png`}
+          src={`${W}/bigyoutubewidget.webp`}
           width={390}
           height={390}
           variant="wide"
@@ -268,14 +268,14 @@ function DesktopColumns() {
         />
         <Widget
           href="https://www.theverge.com/23298275/apple-severance-ben-stiller-ratings-viewers-emmys"
-          src={`${W}/biglinkpreviewwidget.png`}
+          src={`${W}/biglinkpreviewwidget.webp`}
           width={390}
           height={390}
           variant="wide"
         />
         <Widget
           href="https://www.google.com/maps/place/Berlin"
-          src={`${W}/mapswidget.png`}
+          src={`${W}/mapswidget.webp`}
           width={390}
           height={390}
           variant="wide"
@@ -290,7 +290,7 @@ function DesktopColumns() {
         <Placeholder n={3} hidden />
         <Widget
           href="https://www.instagram.com/rogie/"
-          src={`${W}/instagramwidget.png`}
+          src={`${W}/instagramwidget.webp`}
           width={175}
           height={390}
           variant="tall"
@@ -350,7 +350,7 @@ function MobileColumn() {
     <div className="hidden w-full flex-col gap-6 max-[479px]:flex">
       <MobileTile
         href="https://www.youtube.com/watch?v=I1qsF0WQy8c"
-        src={`${W}/bigyoutubewidget-mobile.png`}
+        src={`${W}/bigyoutubewidget-mobile.webp`}
         width={390}
         height={390}
         wide
@@ -359,7 +359,7 @@ function MobileColumn() {
         <div className="flex flex-1 flex-col gap-6">
           <MobileTile
             href="https://twitter.com/sdw/status/1544742309077684230"
-            src={`${W}/tallmediumwidget-mobile.png`}
+            src={`${W}/tallmediumwidget-mobile.webp`}
             width={175}
             height={390}
           />
@@ -379,7 +379,7 @@ function MobileColumn() {
           />
           <MobileTile
             href="https://open.spotify.com/show/47jQcyRcrM1EoV0sU39N9F"
-            src={`${W}/tallspotifywidget.png`}
+            src={`${W}/tallspotifywidget.webp`}
             width={175}
             height={390}
           />
@@ -387,14 +387,14 @@ function MobileColumn() {
       </div>
       <MobileTile
         href="#"
-        src={`${W}/bigcalendlywidget.png`}
+        src={`${W}/bigcalendlywidget.webp`}
         width={390}
         height={390}
         wide
       />
       <MobileTile
         href="/home/mugeeb"
-        src={`${W}/mediumphotowidget.png`}
+        src={`${W}/mediumphotowidget.webp`}
         width={390}
         height={175}
       />

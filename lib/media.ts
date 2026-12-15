@@ -5,7 +5,7 @@ import { apiFetch } from './api-client';
 import { contactLink } from './contact-link';
 import { findPlatform } from './platforms';
 import { withProtocol } from './url';
-import { maxBytesFor, mediaKind } from './media-types';
+import { UPLOAD_CACHE_CONTROL, maxBytesFor, mediaKind } from './media-types';
 
 export function isVideoUrl(url?: string) {
   return !!url && /\.(mp4|webm|mov)(\?|#|$)/i.test(url);
@@ -101,6 +101,7 @@ function putDirectToR2(
     const xhr = new XMLHttpRequest();
     xhr.open('PUT', uploadUrl);
     xhr.setRequestHeader('Content-Type', file.type);
+    xhr.setRequestHeader('Cache-Control', UPLOAD_CACHE_CONTROL);
     if (onProgress) {
       xhr.upload.onprogress = (e) => {
         if (e.lengthComputable) onProgress(e.loaded / e.total);

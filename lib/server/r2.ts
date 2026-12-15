@@ -5,6 +5,7 @@ import {
   ListObjectsV2Command,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { UPLOAD_CACHE_CONTROL } from '@/lib/media-types';
 import { storageEnv } from './env';
 
 // The client and bucket are made on first use, so a build or a page that
@@ -42,6 +43,7 @@ export async function uploadToR2({
       Key: key,
       Body: body as Buffer | Uint8Array,
       ContentType: contentType,
+      CacheControl: UPLOAD_CACHE_CONTROL,
     })
   );
   return publicUrlFor(key);

@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { bentoVideoEase } from '@/lib';
+import { bentoVideoEase } from '@/lib/animation';
 
 const FRAME_SHADOW =
   'shadow-[0_-70px_100px_#fff,0_58px_76px_rgba(0,0,0,.03),0_38px_45px_rgba(0,0,0,.02),0_22px_24px_rgba(0,0,0,.02),0_12px_12px_rgba(0,0,0,.02),0_5px_6px_rgba(0,0,0,.01),0_1px_3px_rgba(0,0,0,.01)] max-[479px]:shadow-[0_58px_76px_rgba(0,0,0,.03),0_38px_45px_rgba(0,0,0,.02),0_22px_24px_rgba(0,0,0,.02),0_12px_12px_rgba(0,0,0,.02),0_5px_6px_rgba(0,0,0,.01),0_1px_3px_rgba(0,0,0,.01)]';
