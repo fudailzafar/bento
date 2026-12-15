@@ -74,7 +74,8 @@ export function Header({
 
   const handleAboutBlur = () => {
     if (aboutRef.current && onChangeHeader) {
-      const newContent = aboutRef.current.textContent || '';
+      // innerText, not textContent, so line breaks are kept.
+      const newContent = (aboutRef.current.innerText || '').replace(/\n+$/, '');
       onChangeHeader({ ...header, headline: newContent });
     }
     setIsEditingAbout(false);
@@ -82,7 +83,16 @@ export function Header({
   };
 
   const handleKeyDown = (field: 'name' | 'about', e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    // The bio takes line breaks: Enter starts a new line, and Cmd/Ctrl+Enter
+    // or Esc finishes. The name stays on one line, so Enter finishes it.
+    if (field === 'about' && e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
+      e.preventDefault();
+      document.execCommand('insertLineBreak');
+    } else if (
+      e.key === 'Enter' &&
+      (field === 'name' || e.metaKey || e.ctrlKey) &&
+      !e.shiftKey
+    ) {
       e.preventDefault();
       if (field === 'name') {
         nameRef.current?.blur();
@@ -190,8 +200,8 @@ export function Header({
               suppressContentEditableWarning={true}
               className={
                 viewMode === 'mobile'
-                  ? 'max-w-[600px] p-2 text-base text-[#565656] outline-none empty:before:text-gray-300 empty:before:content-[attr(data-placeholder)]'
-                  : 'max-w-[600px] p-2 text-base text-[#565656] outline-none empty:before:text-gray-300 empty:before:content-[attr(data-placeholder)] xl:text-xl'
+                  ? 'max-w-[600px] whitespace-pre-wrap p-2 text-base text-[#565656] outline-none empty:before:text-gray-300 empty:before:content-[attr(data-placeholder)]'
+                  : 'max-w-[600px] whitespace-pre-wrap p-2 text-base text-[#565656] outline-none empty:before:text-gray-300 empty:before:content-[attr(data-placeholder)] xl:text-xl'
               }
               data-placeholder="Your bio..."
               onClick={enableAboutEditing}
@@ -236,8 +246,8 @@ export function Header({
           <BlurFadeText
             className={
               viewMode === 'mobile'
-                ? 'max-w-[600px] p-2 text-base text-[#565656] outline-none'
-                : 'max-w-[600px] p-2 text-base text-[#565656] outline-none xl:text-xl'
+                ? 'max-w-[600px] whitespace-pre-wrap p-2 text-base text-[#565656] outline-none'
+                : 'max-w-[600px] whitespace-pre-wrap p-2 text-base text-[#565656] outline-none xl:text-xl'
             }
             delay={BLUR_FADE_DELAY}
             text={header.headline || ''}
