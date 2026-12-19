@@ -5,6 +5,7 @@ import { burstFrom } from '@/lib/confetti';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui';
 import { getDomainUrl } from '@/lib';
+import { DISPLAY_HOST } from '@/lib/site';
 import { LaptopIcon, LoaderIcon, MobileIcon } from '@/components/icons';
 import {
   SectionActionBar,
@@ -28,7 +29,7 @@ interface DockActionBarProps {
 
 export default function DockActionBar({
   initialUsername = '',
-  prefix = 'bento.me/',
+  prefix = `${DISPLAY_HOST}/`,
   viewMode = 'desktop',
   onViewModeChange,
   isSaving,

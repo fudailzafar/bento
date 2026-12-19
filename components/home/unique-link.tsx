@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { DISPLAY_HOST } from '@/lib/site';
 import { CreateYourBentoButton } from './home-hero';
 
 const usernames = [
@@ -35,7 +36,7 @@ function UniqueLinkBox() {
   return (
     <div className="relative mb-20 flex h-[496px] w-[1096px] items-center justify-center gap-1 rounded-3xl border-2 border-black/[.04] bg-[#fcfcfc] max-[991px]:w-full max-[991px]:border-none max-[991px]:bg-white max-[479px]:mt-5 max-[479px]:h-[220px] max-[479px]:gap-2 max-[479px]:rounded-2xl max-[479px]:bg-[#f8f8f8]">
       <div className="m-0 flex text-left text-[46px] font-normal leading-[54px] text-[#aaa] max-[479px]:text-[32px] max-[479px]:leading-[48px]">
-        bento.me/
+        {DISPLAY_HOST}/
       </div>
       <div className="relative flex max-h-[400px] flex-col justify-center overflow-hidden max-[479px]:max-h-[140px]">
         <div className="bento-username-carousel flex h-full flex-col gap-1">

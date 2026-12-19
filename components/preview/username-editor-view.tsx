@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { usePageActions, useIsMobile } from '@/hooks';
-import { MAX_USERNAME_LENGTH } from '@/lib';
+import { getDomainUrl, MAX_USERNAME_LENGTH } from '@/lib';
+import { DISPLAY_HOST } from '@/lib/site';
 import {
   Button,
   Dialog,
@@ -36,7 +37,7 @@ interface UsernameEditorContentProps {
 function UsernameEditorContent({
   initialUsername,
   onClose,
-  prefix = 'bento.me/',
+  prefix = `${DISPLAY_HOST}/`,
   onSuccessChange,
 }: UsernameEditorContentProps) {
   const [newUsername, setNewUsername] = useState<string>('');
@@ -92,10 +93,10 @@ function UsernameEditorContent({
 
   // Success Modal Content
   const [copied, setCopied] = useState(false);
-  const fullUrl = `${prefix}${newUsername}`;
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(fullUrl);
+    // The prefix is only for show; copy the address that opens the page.
+    navigator.clipboard.writeText(getDomainUrl(newUsername));
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
@@ -249,7 +250,7 @@ export default function UsernameEditorView({
   initialUsername,
   isOpen,
   onClose,
-  prefix = 'bento.me/',
+  prefix = `${DISPLAY_HOST}/`,
 }: {
   initialUsername: string;
   isOpen: boolean;

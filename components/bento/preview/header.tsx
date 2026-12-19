@@ -6,6 +6,7 @@ import { useProfileEntrance } from './profile-entrance';
 import { ProfileImageField } from '@/components/bento/editing';
 import { toast } from 'sonner';
 import confetti from 'canvas-confetti';
+import { getDomainUrl } from '@/lib/utils';
 
 interface HeaderData {
   name?: string | null;
@@ -48,8 +49,7 @@ export function Header({
 
     setIsCopying(true);
     try {
-      const url = `https://bento.me/${username}`;
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(getDomainUrl(username));
       // Trigger confetti
       confetti({
         particleCount: 100,

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { DISPLAY_HOST } from '@/lib/site';
 
 // bento.me/explore's "Apply to get featured" form (.recommendation-footer).
 // Not wired to a backend yet: submitting only shows bento's success sheet.
@@ -26,7 +27,7 @@ export function FeatureForm() {
             >
               <label className="flex flex-1 flex-row items-center rounded-xl bg-[#f8f8f8] p-6 max-[479px]:w-full max-[479px]:flex-none max-[479px]:p-5">
                 <span className="flex items-center text-lg font-normal leading-6 text-black max-[767px]:text-2xl max-[767px]:leading-8 max-[479px]:text-lg max-[479px]:font-light max-[479px]:leading-6">
-                  bento.me/
+                  {DISPLAY_HOST}/
                 </span>
                 <input
                   name="bento.me"

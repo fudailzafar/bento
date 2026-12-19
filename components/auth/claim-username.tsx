@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { DISPLAY_HOST } from '@/lib/site';
 import { cn } from '@/lib/utils';
 
 // bento.me's page for an unclaimed handle (/[handle] with no profile):
@@ -97,7 +98,7 @@ export default function ClaimUsername({
         <div className="bento-claim-url relative mt-10 rounded-2xl border border-black/[.02] bg-[#fafafa]">
           <HandleMarquee className="max-w-[min(85vw,500px)] overflow-hidden whitespace-nowrap">
             <div className="relative flex items-center px-7 py-4 text-2xl font-semibold sm:text-[40px] sm:leading-[52px]">
-              <span className="text-[#7d7878]">bento.me/</span>
+              <span className="text-[#7d7878]">{DISPLAY_HOST}/</span>
               <div className="relative overflow-hidden text-black">
                 {username}
                 <div className="bento-claim-glare absolute -left-[200px] bottom-0 top-0 w-10 rotate-12 bg-white blur-[14px]" />

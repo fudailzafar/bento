@@ -36,7 +36,7 @@ export async function profileMetadata(username: string): Promise<Metadata> {
           url: `${SITE_URL}/${username}/og`,
           width: 1200,
           height: 630,
-          alt: 'bento.me Profile',
+          alt: 'Bento profile',
         },
       ],
     },

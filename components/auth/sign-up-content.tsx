@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useDebounce } from '@/hooks/use-debounce';
 import { useMediaQuery } from '@/hooks';
+import { DISPLAY_HOST } from '@/lib/site';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { goToOwnPage } from './go-to-own-page';
@@ -135,7 +136,7 @@ function HandleStep({
             }
             addonLeft={
               <div className="-mr-2.5 whitespace-nowrap text-[#6c6c6c]">
-                bento.me/
+                {DISPLAY_HOST}/
               </div>
             }
             addonRight={
@@ -268,7 +269,7 @@ function AccountStep({
           </button>
         </div>
         <div className="text-base leading-6 text-black">
-          bento.me/{handle} is yours!
+          {DISPLAY_HOST}/{handle} is yours!
         </div>
         <h1 className="mt-2 text-[32px] leading-10 text-black">
           Now, create your account.
