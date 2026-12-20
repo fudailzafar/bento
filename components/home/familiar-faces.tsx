@@ -12,47 +12,47 @@ type User = {
 // bento.me/home's creatives, linking to their Bentos.
 const F = '/home/creatives';
 const users: User[] = [
-  { name: 'Rogie', avatar: `${F}/rogie.webp`, href: 'http://bento.me/rogie' },
+  { name: 'Rogie', avatar: `${F}/rogie.webp`, href: '/rogie' },
   {
     name: 'Josh Miller',
     avatar: `${F}/josh-miller.jpg`,
-    href: 'http://bento.me/browsercompany',
+    href: '/browsercompany',
   },
   {
     name: 'Andreas Storm',
     avatar: `${F}/andreas-storm.webp`,
-    href: 'http://bento.me/storm',
+    href: '/storm',
   },
   {
     name: 'Greg Isenberg',
     avatar: `${F}/greg-isenberg.jpg`,
-    href: 'http://bento.me/greg',
+    href: '/greg',
   },
   {
     name: 'Tru Narla',
     avatar: `${F}/tru-narla.jpg`,
-    href: 'http://bento.me/mewtru',
+    href: '/mewtru',
   },
   {
     name: 'Josh Dunsterville',
     avatar: `${F}/josh-dunsterville.jpg`,
-    href: 'http://bento.me/josh',
+    href: '/josh',
   },
   {
     name: 'Hustlerani',
     avatar: `${F}/hustlerani.webp`,
-    href: 'http://bento.me/hustlerani',
+    href: '/hustlerani',
   },
   {
     name: 'Andy Adams',
     avatar: `${F}/andy-adams.jpg`,
-    href: 'http://bento.me/flakphoto',
+    href: '/flakphoto',
   },
-  { name: 'Micode', avatar: `${F}/micode.jpg`, href: 'http://bento.me/micode' },
+  { name: 'Micode', avatar: `${F}/micode.jpg`, href: '/micode' },
   {
     name: 'Jordi Bruin',
     avatar: `${F}/jordi-bruin.webp`,
-    href: 'http://bento.me/jordi',
+    href: '/jordi',
   },
 ];
 

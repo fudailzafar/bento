@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { cn } from '@/lib/utils';
@@ -13,10 +14,10 @@ const JOBS_URL =
   'https://bentocompany.notion.site/Get-a-seat-at-the-table-Join-Bento-795b3d1db2424f0bb098690a338313dd';
 
 const team = [
-  { name: "Sélim's Bento", href: 'http://bento.me/selim', avatar: `${T}/selim.png`, hoverAll: true },
-  { name: "Mugeeb's Bento", href: 'http://bento.me/gumbee', avatar: `${T}/mugeeb.webp` },
-  { name: "Eike's Bento", href: 'http://bento.me/eike', avatar: `${T}/eike.png` },
-  { name: "Valerie's Bento", href: 'http://bento.me/valerie', avatar: `${T}/valerie.webp` },
+  { name: "Sélim's Bento", href: '/selim', avatar: `${T}/selim.png`, hoverAll: true },
+  { name: "Mugeeb's Bento", href: '/gumbee', avatar: `${T}/mugeeb.webp` },
+  { name: "Eike's Bento", href: '/eike', avatar: `${T}/eike.png` },
+  { name: "Valerie's Bento", href: '/valerie', avatar: `${T}/valerie.webp` },
 ];
 
 type Slide =
@@ -276,13 +277,13 @@ export function JoinTheTeam() {
       <MissionCard />
 
       <div className="mx-auto mb-[210px] mt-[140px] flex w-[800px] justify-center max-[991px]:max-w-full max-[991px]:items-center max-[479px]:mb-[130px] max-[479px]:max-w-[100vw] max-[479px]:px-6">
-        <a
-          href="http://bento.me/2022"
+        <Link
+          href="/2022"
           className="flex gap-2 rounded-lg bg-white px-3 py-1.5 text-xl font-light leading-8 text-[#536ae2] no-underline transition-all [transition-duration:300ms] [transition-timing-function:cubic-bezier(.345,.003,.25,1)] hover:bg-[#fafafa] active:scale-[.97] active:bg-[#f0f0f0] max-[479px]:items-center"
         >
           <span className="max-[479px]:text-[18px]">Our Founding Story</span>
           <img src={`${T}/chevron.svg`} alt="" />
-        </a>
+        </Link>
       </div>
 
       <h2 className={HEADING}>Are you our number 5?</h2>
