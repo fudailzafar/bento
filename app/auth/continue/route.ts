@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/server/session';
-import { ensureUsername } from '@/lib/server/ensure-username';
+import { ensureUsername } from '@/lib/server';
 
 // Where Google sends a user back to. Resolves their page on the server and
 // redirects straight to it, so they never wait on the login page to load,

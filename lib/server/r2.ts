@@ -15,7 +15,10 @@ function storage() {
   const env = storageEnv();
   client ??= new S3Client({
     region: 'auto',
-    endpoint: `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+    endpoint:
+      env.R2_ENDPOINT ??
+      `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+    forcePathStyle: !!env.R2_ENDPOINT,
     credentials: {
       accessKeyId: env.R2_ACCESS_KEY_ID,
       secretAccessKey: env.R2_SECRET_ACCESS_KEY,
@@ -77,26 +80,44 @@ export async function getR2PresignedUploadUrl({
   return { uploadUrl, publicUrl: publicUrlFor(key) };
 }
 
+// An empty object: its name is all there is to it.
+export async function putMarker(key: string) {
+  const { client, bucket } = storage();
+  await client.send(
+    new PutObjectCommand({ Bucket: bucket, Key: key, Body: '' })
+  );
+}
+
+// Up to a thousand objects under `prefix`, and where the next ones start.
+export async function listR2Page(prefix: string, token?: string) {
+  const { client, bucket } = storage();
+  const page = await client.send(
+    new ListObjectsV2Command({
+      Bucket: bucket,
+      Prefix: prefix,
+      ContinuationToken: token,
+    })
+  );
+  const objects = (page.Contents ?? []).flatMap(({ Key, LastModified }) =>
+    Key && LastModified ? [{ key: Key, modified: LastModified }] : []
+  );
+  return {
+    objects,
+    keys: objects.map(({ key }) => key),
+    next: page.NextContinuationToken,
+  };
+}
+
 // Every object under `prefix`, with when it was last written.
 export async function listR2Objects(prefix: string) {
-  const objects: { key: string; modified: Date }[] = [];
+  const all: { key: string; modified: Date }[] = [];
   let token: string | undefined;
-  const { client, bucket } = storage();
   do {
-    const page = await client.send(
-      new ListObjectsV2Command({
-        Bucket: bucket,
-        Prefix: prefix,
-        ContinuationToken: token,
-      })
-    );
-    for (const { Key, LastModified } of page.Contents ?? []) {
-      if (Key && LastModified)
-        objects.push({ key: Key, modified: LastModified });
-    }
-    token = page.NextContinuationToken;
+    const { objects, next } = await listR2Page(prefix, token);
+    all.push(...objects);
+    token = next;
   } while (token);
-  return objects;
+  return all;
 }
 
 export async function deleteManyFromR2(keys: string[]) {

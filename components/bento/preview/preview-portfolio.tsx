@@ -3,14 +3,15 @@
 import { Header } from './header';
 import { PageData, Block } from '@/lib';
 import { Settings } from '@/components/common';
-import { BentoGrid, type UploadState } from '../grid';
+import type { UploadState } from '@/hooks/use-block-editing';
+import { BentoGrid } from '../grid';
 
 interface PreviewPortfolioProps {
   page?: PageData | null;
   profilePicture?: string;
   isEditMode?: boolean;
   onChangePage?: (newPage: PageData) => void;
-  onImageChange?: (newImageUrl: string | null) => void;
+  onImageChange?: () => Promise<unknown> | void;
   username?: string;
   viewMode?: 'desktop' | 'mobile';
   uploads?: Record<string, UploadState>;
@@ -18,6 +19,8 @@ interface PreviewPortfolioProps {
   anchorRef?: React.MutableRefObject<
     (() => { row: number; desktop: boolean }) | null
   >;
+  // An autosave is on its way, shown on the phone's Copy Link button.
+  isSaving?: boolean;
 }
 
 export const PreviewPortfolio = ({
@@ -31,6 +34,7 @@ export const PreviewPortfolio = ({
   uploads,
   fetchingIds,
   anchorRef,
+  isSaving = false,
 }: PreviewPortfolioProps) => {
   if (!page) {
     return null;
@@ -54,6 +58,7 @@ export const PreviewPortfolio = ({
           isEditMode={isEditMode}
           username={username}
           viewMode={viewMode}
+          isSaving={isSaving}
           onChangeHeader={
             isEditMode && onChangePage
               ? (newHeader) => {

@@ -5,7 +5,6 @@ import { burstFrom } from '@/lib/confetti';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui';
 import { getDomainUrl } from '@/lib';
-import { DISPLAY_HOST } from '@/lib/site';
 import { LaptopIcon, LoaderIcon, MobileIcon } from '@/components/icons';
 import {
   SectionActionBar,
@@ -16,7 +15,6 @@ import { BentoTooltip } from '@/components/common/bento-tooltip';
 
 interface DockActionBarProps {
   initialUsername: string;
-  prefix?: string;
   viewMode?: ViewMode;
   onViewModeChange?: (mode: ViewMode) => void;
   isSaving?: boolean;
@@ -29,7 +27,6 @@ interface DockActionBarProps {
 
 export default function DockActionBar({
   initialUsername = '',
-  prefix = `${DISPLAY_HOST}/`,
   viewMode = 'desktop',
   onViewModeChange,
   isSaving,
@@ -161,7 +158,6 @@ export default function DockActionBar({
         initialUsername={initialUsername}
         isOpen={isEditorOpen}
         onClose={() => setIsEditorOpen(false)}
-        prefix={prefix}
       />
     </>
   );

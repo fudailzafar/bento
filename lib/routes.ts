@@ -1,9 +1,9 @@
-export const PRIVATE_ROUTES = ['preview', 'api'];
-
 // Handles nobody can claim: the app's own pages, plus names kept back on
 // purpose. Visiting one shows bento's red "Unavailable" claim page. To keep
 // another name unavailable, add it here (lowercase).
 export const RESERVED_USERNAMES = [
+  'api',
+  'preview',
   'login',
   'signup',
   'explore',
@@ -42,3 +42,7 @@ export const isValidUsername = (username: string) =>
 
 export const isReservedUsername = (username: string) =>
   RESERVED_USERNAMES.includes(username.toLowerCase());
+
+// Whether a name can belong to somebody: well formed and not one of ours.
+export const isAllowedUsername = (username: string) =>
+  isValidUsername(username) && !isReservedUsername(username);

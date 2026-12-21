@@ -1,19 +1,19 @@
 import { ImageResponse } from '@vercel/og';
 import { NextRequest } from 'next/server';
-import { getUserData } from '../utils';
+import { getProfile } from '@/lib/server/profile';
 import { loadFont, loadImage, ogTiles } from '@/lib/server/og';
 import { OG_SIZE, ProfileCard } from '@/components/og/profile-card';
 
 export async function GET(request: NextRequest) {
   try {
     const username = request.nextUrl.pathname.split('/')[1];
-    const { page, userData } = await getUserData(username);
+    const { page, image } = await getProfile(username);
     const { origin } = request.nextUrl;
 
     const name = page?.name || username;
     const [tiles, avatar] = await Promise.all([
       ogTiles(page?.blocks ?? [], origin),
-      loadImage(userData?.image, origin),
+      loadImage(image, origin),
     ]);
     const text = [name, ...tiles.map((t) => t.text ?? '')].join('');
 

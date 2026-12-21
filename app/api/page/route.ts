@@ -10,7 +10,7 @@ export type GetPageResponse =
   { page?: PageData; version: number } | { error: string };
 export type PostPageResponse =
   | { success: true; version: number }
-  | { error: string; details?: z.ZodError['errors'] };
+  | { error: string; details?: z.ZodError['issues'] };
 
 export const GET = withUser(
   async (user) => NextResponse.json(await getEditablePage(user.id)),
@@ -38,7 +38,7 @@ export const POST = withUser(
       }
       if (error instanceof z.ZodError) {
         return NextResponse.json(
-          { error: 'Invalid data format', details: error.errors },
+          { error: 'Invalid data format', details: error.issues },
           { status: 400 }
         );
       }

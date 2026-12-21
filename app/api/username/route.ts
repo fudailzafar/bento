@@ -1,30 +1,23 @@
-import { getUsernameById, updateUsername } from '@/lib/server';
-import { fail, withUser } from '@/lib/server/api';
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { getUsernameById, setUsername } from '@/lib/server';
+import { fail, withUser } from '@/lib/server/api';
+import { readJson } from '@/lib/server/request';
 
-// API Response Types
-export type GetResponse = { username?: string | null } | { error: string };
-export type PostResponse = { success: true } | { error: string };
+const UsernameRequest = z.object({ username: z.string().min(1).max(64) });
 
-// GET endpoint to retrieve username
 export const GET = withUser(
   async (user) =>
     NextResponse.json({ username: await getUsernameById(user.id) }),
   { log: 'Error retrieving username:' }
 );
 
-// POST endpoint to update username
 export const POST = withUser(
   async (user, request) => {
-    const { username } = await request.json();
-
-    if (!username || typeof username !== 'string') {
-      fail(400, 'Username is required');
-    }
-    if (!(await updateUsername(user.id, username))) {
+    const { username } = await readJson(request, UsernameRequest, 1024);
+    if (!(await setUsername(user.id, username))) {
       fail(400, 'Username already taken');
     }
-
     return NextResponse.json({ success: true });
   },
   { log: 'Error updating username:' }

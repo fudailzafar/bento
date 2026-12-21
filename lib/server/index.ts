@@ -1,17 +1,14 @@
-// Page and user actions
+export { getEditablePage, savePage, PageConflictError } from './pages';
 export {
-  getPage,
-  getEditablePage,
-  savePage,
-  PageConflictError,
-  storeUserProfile,
-  getUserProfile,
-  createUsernameLookup,
+  ensureUsername,
   getUsernameById,
-  getUserIdByUsername,
-  checkUsernameAvailability,
-  updateUsername,
+  isUsernameAvailable,
+  setUsername,
+} from './usernames';
+export {
+  getUserProfile,
   getViewerCard,
-  type PageData,
+  setProfileImage,
   type UserProfile,
-} from './db-actions';
+} from './users';
+export type { PageData } from '@/lib/blocks';

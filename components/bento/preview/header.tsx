@@ -18,9 +18,11 @@ interface HeaderProps {
   picture?: string;
   isEditMode?: boolean;
   onChangeHeader?: (newHeader: HeaderData) => void;
-  onImageChange?: (newImageUrl: string | null) => void;
+  onImageChange?: () => Promise<unknown> | void;
   username?: string;
   viewMode?: 'desktop' | 'mobile';
+  // An autosave is on its way.
+  isSaving?: boolean;
 }
 
 // Header component displaying personal information and contact details
@@ -32,12 +34,12 @@ export function Header({
   onImageChange,
   username,
   viewMode = 'desktop',
+  isSaving = false,
 }: HeaderProps) {
   const [isEditingName, setIsEditingName] = useState(false);
   const [isEditingAbout, setIsEditingAbout] = useState(false);
   const [nameCharCount, setNameCharCount] = useState(0);
   const [aboutCharCount, setAboutCharCount] = useState(0);
-  const [isCopying, setIsCopying] = useState(false);
   const nameRef = useRef<HTMLHeadingElement>(null);
   const aboutRef = useRef<HTMLParagraphElement>(null);
 
@@ -46,8 +48,6 @@ export function Header({
 
   const handleCopyLink = async () => {
     if (!username) return;
-
-    setIsCopying(true);
     try {
       await navigator.clipboard.writeText(getDomainUrl(username));
       // Trigger confetti
@@ -58,15 +58,15 @@ export function Header({
       });
     } catch (error) {
       toast.error('Failed to copy link');
-    } finally {
-      setTimeout(() => setIsCopying(false), 1000);
     }
   };
 
   const handleNameBlur = () => {
     if (nameRef.current && onChangeHeader) {
       const newContent = nameRef.current.textContent || '';
-      onChangeHeader({ ...header, name: newContent });
+      if (newContent !== (header.name || '')) {
+        onChangeHeader({ ...header, name: newContent });
+      }
     }
     setIsEditingName(false);
     setNameCharCount(0);
@@ -76,7 +76,9 @@ export function Header({
     if (aboutRef.current && onChangeHeader) {
       // innerText, not textContent, so line breaks are kept.
       const newContent = (aboutRef.current.innerText || '').replace(/\n+$/, '');
-      onChangeHeader({ ...header, headline: newContent });
+      if (newContent !== (header.headline || '')) {
+        onChangeHeader({ ...header, headline: newContent });
+      }
     }
     setIsEditingAbout(false);
     setAboutCharCount(0);
@@ -267,7 +269,7 @@ export function Header({
           isPublicView={!isEditMode}
           showCopyButton={isEditMode && !!username}
           onCopyLink={handleCopyLink}
-          isSaving={isCopying}
+          isSaving={isSaving}
           viewMode={viewMode}
         />
       </div>

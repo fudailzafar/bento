@@ -114,12 +114,15 @@ How a request is handled:
 
 - **Public profiles** (`/username`) are cached. The route reads no cookies, so
   the first visit builds the page and later ones reuse it until a save clears
-  it (or five minutes pass). A signed-in visitor is rewritten by the middleware
+  it (or a day passes). A signed-in visitor is rewritten by the middleware
   to `/self/username`, rendered per request: the owner gets the editor,
   anyone else the public page.
 - **Saving** is versioned: a save names the version it was edited from and is
-  refused with a conflict if the page was saved elsewhere.
+  refused with a conflict if the page was saved elsewhere. Only the widgets
+  that changed are written.
 - **Statistics** count visits and clicks per day, one row per page and day.
+  Each visit is first left as an empty file in R2, so it never wakes the
+  database; `/api/cron/visits` adds them up once a day.
 - **Uploads** use a short-lived signed address that fixes the file's type and
   exact size; names are random and extensions come from the type.
 - **Rate limits** (`lib/server/rate-limit.ts`) count per server instance. To

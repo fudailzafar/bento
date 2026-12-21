@@ -1,50 +1,8 @@
 import { prisma } from './db';
+import { rollUpVisits } from './visits';
 
 // Profile statistics. Visits and clicks are counted per day (UTC), one row per
 // page and day, so a busy profile adds one row a day, not one per visit.
-
-const TODAY = `(now() at time zone 'utc')::date`;
-
-export async function recordView(pageId: string) {
-  await prisma.$executeRawUnsafe(
-    `INSERT INTO "PageViewDaily" ("pageId", "day", "count")
-     VALUES ($1, ${TODAY}, 1)
-     ON CONFLICT ("pageId", "day")
-     DO UPDATE SET "count" = "PageViewDaily"."count" + 1`,
-    pageId
-  );
-}
-
-export async function recordClick(pageId: string, blockId: string) {
-  await prisma.$executeRawUnsafe(
-    `INSERT INTO "BlockClickDaily" ("pageId", "blockId", "day", "count")
-     VALUES ($1, $2, ${TODAY}, 1)
-     ON CONFLICT ("pageId", "blockId", "day")
-     DO UPDATE SET "count" = "BlockClickDaily"."count" + 1`,
-    pageId,
-    blockId
-  );
-}
-
-// What a visit to /username should be counted against: the page, its owner
-// and, for a click, whether the block belongs to it.
-export async function findTrackTarget(
-  username: string,
-  blockId?: string
-): Promise<{ ownerId: string; pageId: string; blockId?: string } | null> {
-  const owner = await prisma.user.findUnique({
-    where: { username },
-    select: { id: true, page: { select: { id: true } } },
-  });
-  const pageId = owner?.page?.id;
-  if (!owner || !pageId) return null;
-  if (!blockId) return { ownerId: owner.id, pageId, blockId: undefined };
-  const block = await prisma.block.findFirst({
-    where: { id: blockId, pageId },
-    select: { id: true },
-  });
-  return block ? { ownerId: owner.id, pageId, blockId: block.id } : null;
-}
 
 export interface Analytics {
   viewsYesterday: number;
@@ -58,6 +16,12 @@ export async function getAnalytics(userId: string): Promise<Analytics> {
     select: { id: true },
   });
   if (!page) return { viewsYesterday: 0, views: 0, clicks: {} };
+
+  // Count what came in since the last daily run. If storage is down the
+  // numbers are a little behind, not missing.
+  await rollUpVisits(page.id).catch((error) =>
+    console.error('Adding up visits failed:', error)
+  );
 
   const today = new Date();
   today.setUTCHours(0, 0, 0, 0);
@@ -88,12 +52,12 @@ export async function getAnalytics(userId: string): Promise<Analytics> {
   };
 }
 
-// Clicks kept for blocks that are no longer on the page.
+// Forgets the clicks of widgets that were deleted.
 export async function dropClicksOfRemovedBlocks(
   pageId: string,
-  keepBlockIds: string[]
+  blockIds: string[]
 ) {
   await prisma.blockClickDaily.deleteMany({
-    where: { pageId, blockId: { notIn: keepBlockIds } },
+    where: { pageId, blockId: { in: blockIds } },
   });
 }

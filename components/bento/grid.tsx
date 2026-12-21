@@ -5,23 +5,15 @@ import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
 import { Responsive, Layout } from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
-import { Block, BlockType, defaultBlockData } from '@/lib';
+import { dataOf, newBlock, type Block } from '@/lib';
 import { MoveAbleIcon, PenIcon, TrashIcon } from '@/components/icons';
-import { toast } from 'sonner';
-import {
-  fetchLinkPatch,
-  fetchLinkPreview,
-  isVideoFile,
-  isVideoMedia,
-  uploadBlockMedia,
-} from '@/lib/media';
-import { findPlatform } from '@/lib/platforms';
+import { isVideoMedia } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { useDragSwap } from '@/hooks/use-drag-swap';
 import { useDragTilt } from '@/hooks/use-drag-tilt';
-import { BlockContent, type BlockEditing } from './block-content';
+import { useBlockEditing, type UploadState } from '@/hooks/use-block-editing';
+import { useGridSize } from '@/hooks/use-grid-size';
 import {
-  DESKTOP_MIN_WIDTH,
   PHONE_COLUMNS,
   packInOrder,
   phonePlacements,
@@ -31,6 +23,8 @@ import {
 import { widgetRadius } from './editing/widget-radius';
 import { NO_DRAG } from './editing/no-drag';
 import { PRESS, PRESS_WHITE } from './editing/press';
+import { Suggestions } from './suggestions';
+import { WidgetCard } from './widget-card';
 
 // The editor's tools load only in the editor, so visitors never download them.
 const loadCropEditor = () => import('./editing/crop-editor');
@@ -48,13 +42,6 @@ const MobileBar = dynamic(() =>
 type GridProps = React.ComponentProps<typeof Responsive>;
 
 const MOBILE_GAP = 24;
-
-// A file on its way up: its picture, and how far along it is (0–1).
-export interface UploadState {
-  preview?: string;
-  kind: 'image' | 'video';
-  progress: number;
-}
 
 interface BentoGridProps {
   isEditMode?: boolean;
@@ -77,7 +64,7 @@ export function BentoGrid({
   blocks = [],
   onBlocksChange,
   forceMobile = false,
-  uploads: externalUploads,
+  uploads,
   fetchingIds = [],
   anchorRef,
 }: BentoGridProps) {
@@ -90,11 +77,6 @@ export function BentoGrid({
   const setPanelOpen = useCallback((id: string, open: boolean) => {
     setPanelId((current) => (open ? id : current === id ? null : current));
   }, []);
-  // Files being uploaded: the picture shows straight away, with a progress ring.
-  const [ownUploads, setUploads] = useState<Record<string, UploadState>>({});
-  const uploads = { ...ownUploads, ...externalUploads };
-  const [ownFetching, setOwnFetching] = useState<string[]>([]);
-  const fetchingAll = [...ownFetching, ...fetchingIds];
   const [croppingBlockId, setCroppingBlockId] = useState<string | null>(null);
   // On phones a widget is edited in a drawer, opened from its edit button.
   const [drawerId, setDrawerId] = useState<string | null>(null);
@@ -109,11 +91,7 @@ export function BentoGrid({
   const loadedIds = useRef<Set<string> | null>(null);
   blocksRef.current = blocks;
 
-  // Which bento layout to use, and the grid's width (tile height follows it,
-  // so squares stay square).
-  const [wideScreen, setWideScreen] = useState<boolean | null>(null);
-  const [width, setWidth] = useState(0);
-  const wrapper = useRef<HTMLDivElement>(null);
+  const { wrapper, isWide, width } = useGridSize(mounted);
   const tilt = useDragTilt();
   const swap = useDragSwap();
 
@@ -146,44 +124,7 @@ export function BentoGrid({
     };
   }, [selectedId]);
 
-  useEffect(() => {
-    const mql = window.matchMedia(`(min-width: ${DESKTOP_MIN_WIDTH}px)`);
-    const onChange = () => setWideScreen(mql.matches);
-    onChange();
-    mql.addEventListener('change', onChange);
-    // While the window is resized the tiles follow it at once; the spring
-    // returns 150ms after it stops.
-    let settle: ReturnType<typeof setTimeout>;
-    const follow = () => {
-      wrapper.current?.setAttribute('data-resizing', '');
-      clearTimeout(settle);
-      settle = setTimeout(
-        () => wrapper.current?.removeAttribute('data-resizing'),
-        150
-      );
-    };
-    // Only a change of width counts: the grid growing taller as tiles move
-    // must not cut its own spring short.
-    let lastWidth = 0;
-    const observer = new ResizeObserver(([entry]) => {
-      const next = entry.contentRect.width;
-      setWidth(next);
-      if (lastWidth && next !== lastWidth) follow();
-      lastWidth = next;
-    });
-    if (wrapper.current) {
-      // Read the width now too; the observer may not fire in a hidden tab.
-      lastWidth = wrapper.current.getBoundingClientRect().width;
-      setWidth(lastWidth);
-      observer.observe(wrapper.current);
-    }
-    return () => {
-      mql.removeEventListener('change', onChange);
-      observer.disconnect();
-      clearTimeout(settle);
-    };
-  }, [mounted]);
-  const desktop = wideScreen === null ? null : wideScreen && !forceMobile;
+  const desktop = isWide === null ? null : isWide && !forceMobile;
   // bento's phone editing: tap a widget to select it, edit it in a drawer,
   // and move it by its handle alone.
   const mobileEdit = isEditMode && desktop === false;
@@ -245,131 +186,14 @@ export function BentoGrid({
     );
   };
 
-  const updateBlockData = (id: string, data: Record<string, unknown>) => {
-    if (!onBlocksChange) return;
-    onBlocksChange(
-      blocksRef.current.map((block) =>
-        block.id === id ? { ...block, data } : block
-      )
-    );
-  };
-
-  const patchBlock = (id: string, patch: Record<string, unknown>) => {
-    const block = blocksRef.current.find((b) => b.id === id);
-    if (block) updateBlockData(id, { ...block.data, ...patch });
-  };
-
-  const uploadInto = async (
-    id: string,
-    file: File,
-    field: 'url' | 'customImage' | 'gallery'
-  ) => {
-    const preview = field === 'gallery' ? undefined : URL.createObjectURL(file);
-    setUploads((u) => ({
-      ...u,
-      [id]: {
-        preview,
-        kind: isVideoFile(file) ? 'video' : 'image',
-        progress: 0,
-      },
-    }));
-    try {
-      const url = await uploadBlockMedia(file, 'image.jpg', (progress) =>
-        setUploads((u) => (u[id] ? { ...u, [id]: { ...u[id], progress } } : u))
-      );
-      patchBlock(
-        id,
-        field === 'url'
-          ? {
-              url,
-              kind: isVideoFile(file) ? 'video' : 'image',
-            }
-          : field === 'gallery'
-            ? {
-                images: [
-                  ...((
-                    blocks.find((b) => b.id === id)?.data as {
-                      images?: string[];
-                    }
-                  )?.images ?? []),
-                  url,
-                ].slice(0, 6),
-              }
-            : { customImage: url }
-      );
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : 'Failed to upload file'
-      );
-    } finally {
-      setUploads(({ [id]: done, ...rest }) => {
-        if (done?.preview) URL.revokeObjectURL(done.preview);
-        return rest;
-      });
-    }
-  };
-
-  // A link's address is set in place; its preview (and title, for plain
-  // sites) fills in once fetched.
-  const setLinkUrl = async (id: string, url: string) => {
-    patchBlock(id, {
-      url,
-      image: undefined,
-      description: undefined,
-      favicon: undefined,
-    });
-    setOwnFetching((ids) => [...ids, id]);
-    const { title: fetched, ...patch } = await fetchLinkPatch(url);
-    setOwnFetching((ids) => ids.filter((x) => x !== id));
-    const block = blocksRef.current.find((b) => b.id === id);
-    const title = (block?.data as { title?: string } | undefined)?.title;
-    const untitled =
-      !title || title === 'New link' || title === 'Untitled link';
-    patchBlock(id, {
-      ...patch,
-      ...(untitled && fetched ? { title: fetched } : {}),
-    });
-  };
-
-  // Links saved before icons were kept get theirs once, in the editor: the
-  // result (an empty string when the site has none) is stored, so nothing is
-  // ever fetched twice.
-  const backfilled = useRef(new Set<string>());
-  useEffect(() => {
-    if (!isEditMode) return;
-    const todo = blocks.filter((b) => {
-      const data = b.data as { url?: string; favicon?: string };
-      return (
-        b.type === 'LINK' &&
-        !!data.url &&
-        data.favicon === undefined &&
-        !findPlatform(data.url) &&
-        !backfilled.current.has(b.id)
-      );
-    });
-    if (!todo.length) return;
-    todo.forEach((b) => backfilled.current.add(b.id));
-    setOwnFetching((ids) => [...ids, ...todo.map((b) => b.id)]);
-    todo.forEach(async (b) => {
-      const preview = await fetchLinkPreview((b.data as { url: string }).url);
-      setOwnFetching((ids) => ids.filter((x) => x !== b.id));
-      patchBlock(b.id, { favicon: preview.icon ?? '' });
-    });
-    // patchBlock reads the latest blocks from a ref.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blocks, isEditMode]);
-
-  const editingFor = (block: Block): BlockEditing => ({
-    onPatch: (patch) => patchBlock(block.id, patch),
-    onSetUrl: (url) => setLinkUrl(block.id, url),
-    onUpload: (file, field) => uploadInto(block.id, file, field),
+  const { patchBlock, editingFor } = useBlockEditing({
+    blocks,
+    blocksRef,
+    isEditMode,
     inline: !mobileEdit,
-    uploading: block.id in uploads,
-    fetching: fetchingAll.includes(block.id),
-    preview: uploads[block.id]?.preview
-      ? { url: uploads[block.id].preview!, kind: uploads[block.id].kind }
-      : undefined,
-    progress: uploads[block.id]?.progress,
+    onBlocksChange,
+    uploads,
+    fetchingIds,
   });
 
   const deleteBlock = (id: string) => {
@@ -381,31 +205,9 @@ export function BentoGrid({
 
   if (!mounted) return null;
 
-  // bento's widget suggestions: an empty editor shows dashed "Add …" tiles
-  // that drop in that block type.
   if (isEditMode && blocks.length === 0 && onBlocksChange) {
-    const suggestions: { type: BlockType; label: string }[] = [
-      { type: 'LINK', label: 'Add Link' },
-      { type: 'IMAGE', label: 'Add Photo' },
-      { type: 'TEXT', label: 'Add Note' },
-      { type: 'MAP', label: 'Add Map' },
-    ];
     return (
-      <div className="mx-auto grid w-full max-w-[820px] grid-cols-2 gap-6 pb-32 xl:grid-cols-4 xl:gap-10">
-        {suggestions.map(({ type, label }) => (
-          <button
-            key={type}
-            type="button"
-            onClick={() => onBlocksChange([newBlock(type, 0)])}
-            className="relative flex aspect-square flex-col items-center justify-center gap-2 rounded-[24px] border-2 border-dashed border-black/[.08] text-xs font-semibold text-black transition-colors hover:border-black/20 hover:bg-black/[.02] active:scale-[.97]"
-          >
-            <span className="absolute right-3 top-2 text-lg font-normal leading-none text-black/20">
-              +
-            </span>
-            {label}
-          </button>
-        ))}
-      </div>
+      <Suggestions onAdd={(type) => onBlocksChange([newBlock(type, 0)])} />
     );
   }
 
@@ -546,91 +348,16 @@ export function BentoGrid({
         useCSSTransforms={true}
       >
         {viewBlocks.map((block) => {
-          const data = block.data as { url?: string; href?: string };
-          // Any widget with a link tints and presses down, as on bento.
-          const clickable =
-            publicMode && (block.type === 'LINK' ? !!data?.url : !!data?.href);
-          // Section titles are bento's plain labels above a group, not cards.
           const label = block.type === 'SECTION_TITLE';
           const selected = isEditMode && selectedId === block.id;
           const card = (
-            // The widget sits in two layers, as on gumbee.dev: a dragged tile
-            // lifts on the outer one and tilts on the inner one.
-            <div data-scale className="relative h-full w-full">
-              <div data-rotation className="relative h-full w-full">
-                {/* bento's widget: corners by size, 8% black hairline with a
-                    faint white top highlight, 0 2px 4px shadow. Linked widgets
-                    tint on hover (inside the tile) and press down to 97%. A
-                    selected widget looks like any other: only its toolbar
-                    shows. */}
-                <div
-                  data-widget
-                  style={
-                    {
-                      '--widget-radius': `${widgetRadius(block)}px`,
-                      // Notes scale with the tile; link tiles pad 24px, or 20px
-                      // on phones.
-                      '--ws': scale,
-                      '--tile-pad': desktop ? '24px' : '20px',
-                      // bento's caption tag: 10px on the large square, else 8px.
-                      '--caption-radius':
-                        block.w >= 2 && block.h >= 4 ? '10px' : '8px',
-                    } as React.CSSProperties
-                  }
-                  className={cn(
-                    'rounded-[var(--widget-radius)] [transition:box-shadow_.2s_ease-in-out,transform_.24s_cubic-bezier(.43,.01,.29,1),background_.2s_cubic-bezier(.43,.01,.29,1)]',
-                    // bento's section title is 60px tall, sitting on the bottom
-                    // of its row so it stays 40px above what it introduces.
-                    label
-                      ? 'absolute inset-x-0 bottom-0 h-[60px]'
-                      : 'relative h-full w-full',
-                    !label && 'bg-card shadow-[0_2px_4px_rgba(0,0,0,.04)]',
-                    label && selected && 'bg-card',
-                    // On a phone the selected widget lifts, as bento's does.
-                    selected &&
-                      mobileEdit &&
-                      !label &&
-                      '-translate-y-1 shadow-[0_25px_31px_rgba(0,0,0,.06),0_16.2px_18.16px_rgba(0,0,0,.046),0_9.63px_9.87px_rgba(0,0,0,.036),0_5px_5.04px_rgba(0,0,0,.03),0_2.04px_2.53px_rgba(0,0,0,.024),0_.46px_1.22px_rgba(0,0,0,.014)]',
-                    clickable &&
-                      'group/card cursor-pointer active:scale-[.97] active:shadow-none'
-                  )}
-                >
-                  <div className="h-full w-full overflow-hidden rounded-[inherit]">
-                    <BlockContent
-                      block={block}
-                      interactive={!isEditMode}
-                      edit={isEditMode ? editingFor(block) : undefined}
-                      scrollTitle={!desktop}
-                    />
-                  </div>
-                  {label && isEditMode && (
-                    // The title shows its outline while editing: a hairline on
-                    // hover, 2px black when selected.
-                    <div
-                      className={cn(
-                        'pointer-events-none absolute inset-0 rounded-[inherit] border transition-[border,opacity] duration-200 ease-in-out',
-                        selected
-                          ? 'border-2 border-black'
-                          : 'border-black/[.08] opacity-0 group-hover:opacity-100'
-                      )}
-                    />
-                  )}
-                  {!label && (
-                    <>
-                      <div className="pointer-events-none absolute inset-px rounded-[calc(var(--widget-radius)-1px)] border border-white/[.22] [mask-image:linear-gradient(0deg,transparent,#000)]" />
-                      <div
-                        className={cn(
-                          'pointer-events-none absolute inset-0 rounded-[inherit] border transition-[border,opacity] duration-200 ease-in-out',
-                          selected && mobileEdit
-                            ? 'border-2 border-black'
-                            : 'border-black/[.08]'
-                        )}
-                      />
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
+            <WidgetCard
+              block={block}
+              edit={isEditMode ? editingFor(block) : undefined}
+              selected={selected}
+              desktop={desktop}
+              scale={scale}
+            />
           );
           return (
             <div
@@ -749,10 +476,10 @@ export function BentoGrid({
 
                   {croppingBlockId === block.id && block.type === 'IMAGE' && (
                     <CropEditor
-                      src={(block.data as { url: string }).url}
-                      video={isVideoMedia(block.data as { url: string })}
-                      posX={(block.data as { posX?: number }).posX ?? 0.5}
-                      posY={(block.data as { posY?: number }).posY ?? 0.5}
+                      src={dataOf<'IMAGE'>(block).url!}
+                      video={isVideoMedia(dataOf<'IMAGE'>(block))}
+                      posX={dataOf<'IMAGE'>(block).posX ?? 0.5}
+                      posY={dataOf<'IMAGE'>(block).posY ?? 0.5}
                       radius={widgetRadius(block)}
                       onCommit={(pos) => patchBlock(block.id, pos)}
                     />
@@ -831,25 +558,4 @@ function AddedWidget({ children }: { children: React.ReactNode }) {
       {children}
     </motion.div>
   );
-}
-
-export function newBlock(
-  type: BlockType,
-  y: number,
-  data?: Record<string, unknown>
-): Block {
-  const w = type === 'SECTION_TITLE' ? 4 : 1;
-  const h = type === 'SECTION_TITLE' ? 1 : 2;
-  return {
-    id:
-      typeof crypto !== 'undefined' && crypto.randomUUID
-        ? crypto.randomUUID()
-        : Math.random().toString(36).slice(2, 11),
-    type,
-    x: 0,
-    y,
-    w,
-    h,
-    data: { ...defaultBlockData(type), ...data },
-  };
 }

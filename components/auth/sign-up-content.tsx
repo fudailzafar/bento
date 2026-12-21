@@ -2,13 +2,14 @@
 
 import { signIn, signUp, useSession } from '@/lib/auth-client';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useDebounce } from '@/hooks/use-debounce';
 import { useMediaQuery } from '@/hooks';
+import { apiFetch } from '@/lib/api-client';
 import { DISPLAY_HOST } from '@/lib/site';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
-import { goToOwnPage } from './go-to-own-page';
+import { goToOwnPage, rememberHandle } from './go-to-own-page';
 import SignUpAnimation from './sign-up-animation';
 import {
   AnimatedCheck,
@@ -93,10 +94,11 @@ function HandleStep({
       return;
     }
     let cancelled = false;
-    fetch(`/api/check-username?username=${encodeURIComponent(handle)}`)
-      .then((res) => (res.ok ? res.json() : { available: false }))
-      .then((data) => {
-        if (!cancelled) setChecked({ handle, free: !!data.available });
+    apiFetch<{ available: boolean }>(
+      `/api/check-username?username=${encodeURIComponent(handle)}`
+    )
+      .then(({ available }) => {
+        if (!cancelled) setChecked({ handle, free: available });
       })
       .catch(() => {
         if (!cancelled) setChecked({ handle, free: false });
@@ -168,7 +170,11 @@ function HandleStep({
           />
           <div className="mt-4 h-[58px] sm:h-12">
             {value && (loading || free) && (
-              <BentoButton className="h-full w-full" disabled={loading} type="submit">
+              <BentoButton
+                className="h-full w-full"
+                disabled={loading}
+                type="submit"
+              >
                 Grab my Link
               </BentoButton>
             )}
@@ -224,12 +230,6 @@ function AccountStep({
         return;
       }
 
-      await fetch('/api/user/sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: handle, email, id: res.data?.user?.id }),
-      });
-
       router.push('/onboarding');
     } catch {
       setError('Something went wrong. Try again later.');
@@ -242,9 +242,7 @@ function AccountStep({
     setSigningUp('google');
     try {
       // Save desired handle in localStorage before OAuth redirect
-      if (typeof window !== 'undefined' && handle) {
-        localStorage.setItem('bento_pending_handle', handle);
-      }
+      if (handle) rememberHandle(handle);
       await signIn.social({
         provider: 'google',
         callbackURL: '/onboarding',
@@ -258,13 +256,23 @@ function AccountStep({
   return (
     <>
       <div className="absolute left-0 top-0 sm:hidden">
-        <button type="button" onClick={onBack} className="active:scale-90" aria-label="Back">
+        <button
+          type="button"
+          onClick={onBack}
+          className="active:scale-90"
+          aria-label="Back"
+        >
           <BackArrowIcon />
         </button>
       </div>
       <div className="relative flex w-full flex-col">
         <div className="absolute -top-10 left-0 hidden sm:block">
-          <button type="button" onClick={onBack} className="active:scale-90" aria-label="Back">
+          <button
+            type="button"
+            onClick={onBack}
+            className="active:scale-90"
+            aria-label="Back"
+          >
             <BackArrowIcon />
           </button>
         </div>
@@ -304,7 +312,11 @@ function AccountStep({
           <div className="relative h-16">
             <AnimatePresence mode="wait">
               {!error && !hasEmail && (
-                <motion.div key="or" {...fade} className="flex h-full items-center text-sm font-semibold">
+                <motion.div
+                  key="or"
+                  {...fade}
+                  className="flex h-full items-center text-sm font-semibold"
+                >
                   OR
                 </motion.div>
               )}
@@ -379,24 +391,34 @@ export default function SignupContent({
   const [handle, setHandle] = useState(initialHandle);
   const narrow = useMediaQuery('(max-width: 579px)');
 
-  const { data: session } = useSession();
+  const { data: session, isPending } = useSession();
+  // Somebody already signed in has no business here. Only the first answer
+  // counts: signing up on this page goes on to the onboarding instead.
+  const checked = useRef(false);
 
   useEffect(() => {
-    if (session?.user) {
-      goToOwnPage(router);
-    }
-  }, [router, session]);
+    if (isPending || checked.current) return;
+    checked.current = true;
+    if (session?.user) goToOwnPage(router).catch(() => {});
+  }, [router, session, isPending]);
 
   return (
     <div className="relative flex min-h-screen w-full flex-col">
       <motion.div
         className="flex min-h-screen flex-col items-center will-change-transform"
-        animate={{ opacity: 1, transition: { ease: [0.62, 0.03, 0.31, 0.99], duration: 1 } }}
+        animate={{
+          opacity: 1,
+          transition: { ease: [0.62, 0.03, 0.31, 0.99], duration: 1 },
+        }}
       >
         <div className="flex min-h-screen w-full max-w-[1728px] flex-col p-7 sm:p-16 lg:flex-row">
           <div className="relative flex max-w-[675px] flex-1 flex-col items-center">
             <div className="absolute top-0 flex h-full w-full max-w-[448px] flex-col">
-              <AnimatePresence mode="wait" initial={false} custom={{ dir, narrow }}>
+              <AnimatePresence
+                mode="wait"
+                initial={false}
+                custom={{ dir, narrow }}
+              >
                 <StepFrame key={step} custom={{ dir, narrow }}>
                   {step === 'handle' ? (
                     <HandleStep

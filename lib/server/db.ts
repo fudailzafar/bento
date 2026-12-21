@@ -14,7 +14,9 @@ function createClient() {
     connectionString: databaseEnv().DATABASE_URL,
     max: Number(process.env.DATABASE_POOL_MAX) || 5,
   });
-  return new PrismaClient({ adapter: new PrismaPg(pool) });
+  return new PrismaClient({
+    adapter: new PrismaPg(pool, { disposeExternalPool: true }),
+  });
 }
 
 export const prisma = globalForPrisma.prisma ?? createClient();

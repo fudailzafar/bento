@@ -129,11 +129,9 @@ export async function fetchLinkPreview(url: string): Promise<LinkPreview> {
   const contact = contactLink(url);
   if (contact) return { title: contact.label };
   try {
-    const response = await fetch(
+    return await apiFetch<LinkPreview>(
       `/api/link-preview?url=${encodeURIComponent(url)}`
     );
-    if (!response.ok) return {};
-    return (await response.json()) as LinkPreview;
   } catch {
     return {};
   }

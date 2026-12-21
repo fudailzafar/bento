@@ -6,19 +6,20 @@ const PREFIXES = ['block-images/', 'profile-images/'];
 // An upload this young may not be saved onto a page yet, and an edit this
 // young can still be undone, so it is never touched.
 const GRACE_MS = 24 * 60 * 60 * 1000;
-const KEY = /(?:block|profile)-images\/[\w.-]+/g;
+const KEY = '(?:block|profile)-images/[A-Za-z0-9_.-]+';
 
-// The keys of every upload a block or a profile still points at. Blocks are
+// The keys of every upload a block or a profile still points at. The database
+// picks them out, so only the names travel, never whole pages. Blocks are
 // scanned as text, so a new widget type needs no change here.
 async function referencedKeys() {
-  const [blocks, users] = await Promise.all([
-    prisma.$queryRaw<
-      { data: string }[]
-    >`SELECT data::text AS data FROM "Block"`,
-    prisma.user.findMany({ select: { image: true } }),
-  ]);
-  const text = [...blocks.map((b) => b.data), ...users.map((u) => u.image)];
-  return new Set(text.flatMap((value) => value?.match(KEY) ?? []));
+  const rows = await prisma.$queryRaw<{ key: string }[]>`
+    SELECT DISTINCT (regexp_matches(source.text, ${KEY}, 'g'))[1] AS key
+    FROM (
+      SELECT data::text AS text FROM "Block"
+      UNION ALL
+      SELECT image AS text FROM "User" WHERE image IS NOT NULL
+    ) AS source`;
+  return new Set(rows.map(({ key }) => key));
 }
 
 // Deletes uploads nothing points at any more: removed or replaced widgets,

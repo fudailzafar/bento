@@ -68,14 +68,3 @@ export function useMediaAspect(src?: string, video = false) {
   }, [src, video]);
   return aspect;
 }
-
-export interface Place {
-  name: string;
-  lat: number;
-  lng: number;
-}
-
-export async function searchPlaces(query: string): Promise<Place[]> {
-  const response = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`);
-  return response.ok ? response.json() : [];
-}

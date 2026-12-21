@@ -34,60 +34,62 @@ type Handler = (
   request: NextRequest
 ) => Promise<Response> | Response;
 
-export function withUser(
-  handler: Handler,
-  { failure = 'Internal server error', log, onError }: Options = {}
-) {
-  return async (request: NextRequest): Promise<Response> => {
-    const user = await getCurrentUser();
-    if (!user?.email) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    try {
-      return await handler(user, request);
-    } catch (error) {
-      if (error instanceof ApiError) {
-        return NextResponse.json(
-          { error: error.message },
-          { status: error.status }
-        );
-      }
-      const custom = onError?.(error);
-      if (custom) return custom;
-      console.error(log ?? 'API error:', error);
+// Runs a handler and turns whatever it throws into an answer.
+async function answer(
+  run: () => Promise<Response> | Response,
+  { failure = 'Internal server error', log, onError }: Options
+): Promise<Response> {
+  try {
+    return await run();
+  } catch (error) {
+    if (error instanceof ApiError) {
       return NextResponse.json(
-        { error: typeof failure === 'function' ? failure(error) : failure },
-        { status: 500 }
+        { error: error.message },
+        { status: error.status }
       );
     }
-  };
+    const custom = onError?.(error);
+    if (custom) return custom;
+    console.error(log ?? 'API error:', error);
+    return NextResponse.json(
+      { error: typeof failure === 'function' ? failure(error) : failure },
+      { status: 500 }
+    );
+  }
 }
 
-// The same error handling for routes anyone may call (no sign-in): a thrown
-// ApiError (a 429 from the rate limiter, say) becomes its status, anything
-// else a 500.
+// A route for signed-in users. `fresh` checks the session in the database
+// rather than trusting the cookie's copy, for changes to the account itself.
+export function withUser(
+  handler: Handler,
+  { fresh, ...options }: Options & { fresh?: boolean } = {}
+) {
+  return (request: NextRequest): Promise<Response> =>
+    answer(async () => {
+      const user = await getCurrentUser({ fresh });
+      if (!user?.email) fail(401, 'Unauthorized');
+      return handler(user, request);
+    }, options);
+}
+
+// The same error handling for routes anyone may call (no sign-in).
 export function publicApi(
   handler: (request: NextRequest) => Promise<Response> | Response,
-  {
-    failure = 'Internal server error',
-    log,
-  }: Pick<Options, 'failure' | 'log'> = {}
+  options: Options = {}
 ) {
-  return async (request: NextRequest): Promise<Response> => {
-    try {
-      return await handler(request);
-    } catch (error) {
-      if (error instanceof ApiError) {
-        return NextResponse.json(
-          { error: error.message },
-          { status: error.status }
-        );
-      }
-      console.error(log ?? 'API error:', error);
-      return NextResponse.json(
-        { error: typeof failure === 'function' ? failure(error) : failure },
-        { status: 500 }
-      );
-    }
-  };
+  return (request: NextRequest): Promise<Response> =>
+    answer(() => handler(request), options);
+}
+
+// For routes Vercel Cron calls: it sends CRON_SECRET as a bearer token.
+export function cronJob(
+  handler: (request: NextRequest) => Promise<unknown>,
+  options: Options = {}
+) {
+  return publicApi(async (request) => {
+    const secret = process.env.CRON_SECRET;
+    if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`)
+      fail(401, 'Unauthorized');
+    return NextResponse.json(await handler(request));
+  }, options);
 }

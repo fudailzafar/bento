@@ -3,12 +3,14 @@
 import { Avatar, AvatarFallback, AvatarImage, Button } from '@/components/ui';
 import { useState, useRef } from 'react';
 import { toast } from 'sonner';
+import { apiFetch } from '@/lib/api-client';
 import { CircleArrowUpIcon, LoaderIcon, TrashIcon } from '@/components/icons';
 
 interface ProfileImageFieldProps {
   name: string;
   currentImage?: string;
-  onImageChange?: (newImageUrl: string | null) => void;
+  // Told once a new picture is stored or the old one removed.
+  onImageChange?: () => Promise<unknown> | void;
   isPublicView?: boolean;
   showCopyButton?: boolean;
   onCopyLink?: () => void;
@@ -26,7 +28,6 @@ export function ProfileImageField({
   isSaving = false,
   viewMode = 'desktop',
 }: ProfileImageFieldProps) {
-  const [isHovered, setIsHovered] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -57,63 +58,41 @@ export function ProfileImageField({
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const uploadAvatar = async (file: Blob) => {
+  // Sends a change to the server, and shows the spinner until the new
+  // picture is on screen.
+  const change = async (request: () => Promise<unknown>) => {
     setIsUploading(true);
-
     try {
-      const formData = new FormData();
-      formData.append(
-        'file',
-        file,
-        file instanceof File ? file.name : 'avatar.jpg'
-      );
-
-      const response = await fetch('/api/profile-image/upload', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Upload failed');
-      }
-
-      const data = await response.json();
-      onImageChange?.(data.imageUrl);
+      await request();
+      await onImageChange?.();
     } catch (error) {
-      console.error('Upload error:', error);
       toast.error(
-        error instanceof Error ? error.message : 'Failed to upload image'
+        error instanceof Error ? error.message : 'Something went wrong'
       );
     } finally {
       setIsUploading(false);
     }
   };
 
-  const handleDelete = async () => {
-    if (!currentImage) return;
-
-    setIsUploading(true);
-
-    try {
-      const response = await fetch('/api/profile-image/delete', {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Delete failed');
-      }
-      onImageChange?.(null);
-    } catch (error) {
-      console.error('Delete error:', error);
-      toast.error(
-        error instanceof Error ? error.message : 'Failed to delete image'
+  const uploadAvatar = (file: File) =>
+    change(() => {
+      const form = new FormData();
+      form.append('file', file, file.name);
+      return apiFetch(
+        '/api/profile-image/upload',
+        { method: 'POST', form },
+        'Failed to upload image'
       );
-    } finally {
-      setIsUploading(false);
-    }
-  };
+    });
+
+  const handleDelete = () =>
+    change(() =>
+      apiFetch(
+        '/api/profile-image/delete',
+        { method: 'DELETE' },
+        'Failed to delete image'
+      )
+    );
 
   return (
     <>
@@ -141,11 +120,7 @@ export function ProfileImageField({
         {/* Copy Link Button - Mobile Only - TOP RIGHT */}
 
         {/* Profile Image */}
-        <div
-          className="group relative inline-block"
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
-        >
+        <div className="group relative inline-block">
           {/* Hidden File Input for Profile Picture */}
           <input
             ref={fileInputRef}

@@ -48,6 +48,8 @@ export const storageEnv = once(() =>
       R2_ACCOUNT_ID: z.string().min(1, 'is required'),
       R2_ACCESS_KEY_ID: z.string().min(1, 'is required'),
       R2_SECRET_ACCESS_KEY: z.string().min(1, 'is required'),
+      // Another S3-compatible server to use instead, as the tests do.
+      R2_ENDPOINT: z.string().url().optional(),
       R2_BUCKET_NAME: z.string().min(1).default('bento-me'),
       NEXT_PUBLIC_R2_PUBLIC_URL: z.string().url('must be a URL'),
     })

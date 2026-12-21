@@ -9,20 +9,20 @@ export interface AuthSessionUser {
   username?: string | null;
 }
 
-export async function getCurrentUser(): Promise<AuthSessionUser | null> {
+// Who is signed in. Usually read from the signed cookie, which is at most a
+// few minutes old: trust its `id`, and read anything the user can change (the
+// name, picture, username, email) from the database. `fresh` skips the copy.
+export async function getCurrentUser({
+  fresh = false,
+}: { fresh?: boolean } = {}): Promise<AuthSessionUser | null> {
   try {
     const session = await auth.api.getSession({
       headers: await headers(),
+      query: { disableCookieCache: fresh },
     });
-
-    if (!session?.user) {
-      return null;
-    }
-
-    return session.user as unknown as AuthSessionUser;
+    return session?.user ?? null;
   } catch (error) {
     console.error('Error fetching current session user:', error);
     return null;
   }
 }
-

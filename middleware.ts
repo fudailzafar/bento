@@ -1,57 +1,29 @@
-import {
-  PRIVATE_ROUTES,
-  isReservedUsername,
-  isValidUsername,
-} from './lib/routes';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { isAllowedUsername } from './lib/routes';
 
-export async function middleware(req: NextRequest) {
-  const { pathname } = req.nextUrl;
-
-  // Better-Auth uses `better-auth.session_token` cookie
-  const sessionToken =
-    req.cookies.get('better-auth.session_token')?.value ||
-    req.cookies.get('__Secure-better-auth.session_token')?.value;
-
-  // Allow access to auth APIs and public endpoints
-  if (
-    pathname.startsWith('/api/auth') ||
-    pathname.startsWith('/api/check-username') ||
-    pathname.startsWith('/api/track') ||
-    pathname.startsWith('/api/rich-data') ||
-    // Vercel Cron: no session, the route checks its own secret.
-    pathname.startsWith('/api/cron')
-  ) {
-    return NextResponse.next();
-  }
-
-  // If accessing a protected route without session token -> redirect to login
-  if (PRIVATE_ROUTES.some((route) => pathname.startsWith(`/${route}`))) {
-    if (!sessionToken) {
-      const loginUrl = new URL('/login', req.url);
-      return NextResponse.redirect(loginUrl);
-    }
-  }
-
-  // /username: anyone without a session gets the cached public page. A
-  // signed-in visitor is shown /self/username instead, rendered per request,
-  // where the owner gets the editor. The address in the browser stays put.
-  const [, segment, ...rest] = pathname.split('/');
-  if (
-    sessionToken &&
-    segment &&
-    rest.length === 0 &&
-    isValidUsername(segment) &&
-    !isReservedUsername(segment) &&
-    !PRIVATE_ROUTES.includes(segment)
-  ) {
-    return NextResponse.rewrite(new URL(`/self/${segment}`, req.url));
-  }
-
-  return NextResponse.next();
+// /username: anyone without a session gets the cached public page and never
+// comes through here. A signed-in visitor is shown /self/username instead,
+// rendered per request, where the owner gets the editor. The address in the
+// browser stays put.
+export function middleware(request: NextRequest) {
+  const username = request.nextUrl.pathname.slice(1);
+  return isAllowedUsername(username)
+    ? NextResponse.rewrite(new URL(`/self/${username}`, request.url))
+    : NextResponse.next();
 }
 
+// Runs only with a session cookie, under its development or its production
+// name. (Next reads this at build time, so it has to be written out.)
 export const config = {
-  matcher: ['/preview/:path*', '/api/:path*', '/:username'],
+  matcher: [
+    {
+      source: '/:username',
+      has: [{ type: 'cookie', key: 'better-auth.session_token' }],
+    },
+    {
+      source: '/:username',
+      has: [{ type: 'cookie', key: '__Secure-better-auth.session_token' }],
+    },
+  ],
 };

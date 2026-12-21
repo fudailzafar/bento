@@ -7,19 +7,17 @@ import { Block } from '@/lib';
 import { isVideoMedia } from '@/lib/media';
 import { isQuote } from '@/lib/rich-text';
 import { cn } from '@/lib/utils';
-import { useDebounce } from '@/hooks/use-debounce';
-import { NO_DRAG } from './no-drag';
 import {
-  NOTE_COLORS,
-  SIZES,
+  findMyLocation,
   searchPlaces,
-  sizesFor,
-  useMediaAspect,
+  usePlaceSearch,
   type Place,
-} from './options';
+} from '@/hooks/use-place-search';
+import { NO_DRAG } from './no-drag';
+import { NOTE_COLORS, SIZES, useMediaAspect } from './options';
 import { PRESS, PRESS_WHITE } from './press';
 import { BentoTooltip } from '@/components/common/bento-tooltip';
-import { tileAspect } from '../link-tile';
+import { tileAspect } from '../widgets/tile-size';
 import {
   AlignBottomIcon,
   AlignCenterIcon,
@@ -31,11 +29,6 @@ import {
   LinkIcon,
   LinkSetIcon,
   MoreIcon,
-  SizeBarIcon,
-  SizeLargeIcon,
-  SizeSmallIcon,
-  SizeTallIcon,
-  SizeWideIcon,
 } from './toolbar-icons';
 
 type Panel = 'more' | 'color' | 'link' | 'search' | null;
@@ -482,34 +475,7 @@ function MapSearch({
   onPick: (place: Place) => void;
 }) {
   const [query, setQuery] = useState(current ?? '');
-  const debounced = useDebounce(query.trim(), 350);
-  const [places, setPlaces] = useState<Place[]>([]);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (debounced.length < 2) {
-      setPlaces([]);
-      return;
-    }
-    let cancelled = false;
-    setBusy(true);
-    searchPlaces(debounced)
-      .then((results) => !cancelled && setPlaces(results))
-      .finally(() => !cancelled && setBusy(false));
-    return () => {
-      cancelled = true;
-    };
-  }, [debounced]);
-
-  const useMyLocation = () => {
-    navigator.geolocation?.getCurrentPosition(({ coords }) =>
-      onPick({
-        name: 'My location',
-        lat: coords.latitude,
-        lng: coords.longitude,
-      })
-    );
-  };
+  const { places, isSearching } = usePlaceSearch(query);
 
   return (
     <div>
@@ -533,10 +499,10 @@ function MapSearch({
           type="button"
           aria-label="Use my location"
           title="Use my location"
-          onClick={useMyLocation}
+          onClick={() => findMyLocation(onPick)}
           className="text-white/70 hover:text-white"
         >
-          {busy ? (
+          {isSearching ? (
             <LoaderCircle className="size-4 animate-spin" />
           ) : (
             <Navigation className="size-4" />

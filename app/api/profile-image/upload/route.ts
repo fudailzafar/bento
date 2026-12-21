@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { fail, withUser } from '@/lib/server/api';
-import { getUserProfile, storeUserProfile } from '@/lib/server';
+import { setProfileImage } from '@/lib/server';
 import { uploadToR2 } from '@/lib/server/r2';
 import { rateLimit } from '@/lib/server/rate-limit';
 import { MAX_IMAGE_BYTES, extensionFor, mediaKind } from '@/lib/media-types';
@@ -29,14 +29,7 @@ export const POST = withUser(
       contentType: file.type,
     });
 
-    const userProfile = await getUserProfile(user.id);
-    await storeUserProfile(user.id, {
-      id: user.id,
-      email: user.email,
-      name: userProfile?.name || user.name || '',
-      image: imageUrl,
-    });
-
+    await setProfileImage(user.id, imageUrl);
     return NextResponse.json({ imageUrl });
   },
   { failure: 'Failed to upload image', log: 'Error uploading profile image:' }

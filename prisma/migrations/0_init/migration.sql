@@ -1,4 +1,3 @@
-◇ injected env (15) from .env.local // tip: ⌘ enable debugging { debug: true }
 -- CreateSchema
 CREATE SCHEMA IF NOT EXISTS "public";
 

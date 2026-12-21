@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { apiFetch } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import {
   formatDuration,
@@ -22,12 +23,8 @@ export function useRichData(url: string) {
     enabled,
     staleTime: 60 * 60 * 1000,
     retry: false,
-    queryFn: async (): Promise<RichData | null> => {
-      const response = await fetch(
-        `/api/rich-data?url=${encodeURIComponent(url)}`
-      );
-      return response.ok ? response.json() : null;
-    },
+    queryFn: () =>
+      apiFetch<RichData>(`/api/rich-data?url=${encodeURIComponent(url)}`),
   });
   return enabled ? (data ?? null) : null;
 }

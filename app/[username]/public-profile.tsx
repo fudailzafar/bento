@@ -1,12 +1,14 @@
-import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 // Imported file by file, not through the folders' index files: those also
 // export the editor and onboarding, which visitors would then download.
 import { PublicPortfolio } from '@/components/bento/preview/public-portfolio';
-import { ProfileCta, type ProfileViewer } from '@/components/common/profile-cta';
+import {
+  ProfileCta,
+  type ProfileViewer,
+} from '@/components/common/profile-cta';
 import { TrackView } from '@/components/common/track-view';
 import ClaimUsername from '@/components/auth/claim-username';
-import { isReservedUsername, isValidUsername } from '@/lib/routes';
+import { isAllowedUsername } from '@/lib/routes';
 import { getProfile } from '@/lib/server/profile';
 import { SITE_URL } from '@/lib/site';
 
@@ -14,10 +16,9 @@ const DEFAULT_DESCRIPTION =
   'Create a beautiful page to show your audience everything you are, create, and sell in one link. Designed in Berlin.';
 
 export async function profileMetadata(username: string): Promise<Metadata> {
-  const { user_id, page, userData } = await getProfile(username);
-  const profilePicture = userData?.image;
+  const { page, image: profilePicture } = await getProfile(username);
 
-  if (!user_id || !page) {
+  if (!page) {
     return {
       title: 'Bento - A Portfolio, but Rich and Beautiful.',
       description: DEFAULT_DESCRIPTION,
@@ -53,20 +54,17 @@ export async function PublicProfile({
   username: string;
   viewer?: ProfileViewer;
 }) {
-  const { user_id, page, userData } = await getProfile(username);
+  const { page, image: profilePicture } = await getProfile(username);
 
-  if (!user_id) {
+  if (!page) {
     return (
       <ClaimUsername
         username={username}
-        unavailable={isReservedUsername(username) || !isValidUsername(username)}
+        unavailable={!isAllowedUsername(username)}
       />
     );
   }
 
-  if (!page) redirect(`/?idNotFound=${user_id}`);
-
-  const profilePicture = userData?.image;
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Person',

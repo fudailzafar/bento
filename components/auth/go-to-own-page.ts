@@ -1,27 +1,27 @@
 import type { useRouter } from 'next/navigation';
+import { apiFetch } from '@/lib/api-client';
 
-/**
- * Sends a freshly authenticated user to their own bento page, generating a
- * username first if this is their very first login (no page/route exists to
- * land on before a username is assigned).
- */
+// The username picked before leaving for Google's sign-in, kept until the
+// user is back.
+const PENDING = 'bento_pending_handle';
+
+export const rememberHandle = (handle: string) =>
+  localStorage.setItem(PENDING, handle);
+
+// The signed-in user's username. A new user gets the one they picked, or one
+// made from their name.
+export async function setUpUsername(): Promise<string> {
+  const preferred = localStorage.getItem(PENDING) || undefined;
+  const { username } = await apiFetch<{ username: string }>(
+    '/api/username/ensure',
+    { method: 'POST', json: { preferred } },
+    'Could not set up your page'
+  );
+  localStorage.removeItem(PENDING);
+  return username;
+}
+
+// Sends a signed-in user to their own bento page.
 export async function goToOwnPage(router: ReturnType<typeof useRouter>) {
-  const usernameRes = await fetch('/api/username');
-  const usernameData = await usernameRes.json();
-
-  if (usernameData.username) {
-    router.push(`/${usernameData.username}`);
-    return;
-  }
-
-  const generateRes = await fetch('/api/username/generate', {
-    method: 'POST',
-  });
-  const generateData = await generateRes.json();
-  if (generateData.username) {
-    router.push(`/${generateData.username}`);
-    return;
-  }
-  // Don't bounce back to /login (it would just retry and look stuck).
-  throw new Error('Could not set up your page');
+  router.push(`/${await setUpUsername()}`);
 }

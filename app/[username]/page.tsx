@@ -2,9 +2,9 @@ import { PublicProfile, profileMetadata } from './public-profile';
 
 // Profiles are served from the cache: this route reads no cookies, so the
 // first visit builds the page and later ones reuse it until a save clears it
-// (or five minutes pass). A signed-in visitor is sent to /self/[username] by
+// (or a day passes). A signed-in visitor is sent to /self/[username] by
 // the middleware, which is where who they are gets looked at.
-export const revalidate = 300;
+export const revalidate = 86400;
 export const maxDuration = 40;
 
 export async function generateStaticParams() {

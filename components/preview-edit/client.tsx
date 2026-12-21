@@ -1,12 +1,12 @@
 'use client';
 
-import { useSession } from '@/lib/auth-client';
 import { useEffect, useState, useRef } from 'react';
 import { toast } from 'sonner';
 import { usePageActions, useAutosave } from '@/hooks';
 import { useDockLift } from '@/hooks/use-dock-lift';
-import { SaveConflictError } from '@/hooks/use-page-actions';
-import { PageData, BlockType } from '@/lib';
+import { SaveConflictError } from '@/lib/page-client';
+import { apiFetch } from '@/lib/api-client';
+import { newBlock, type BlockType, type PageData } from '@/lib';
 import {
   asUrl,
   checkMediaFile,
@@ -17,8 +17,9 @@ import {
 import { isMapsUrl, unwrapEmbed } from '@/lib/maps';
 import { appendBlock, insertBlock } from '@/lib/layout';
 import { DockActionBar, ViewMode } from '@/components/preview';
-import { PreviewPortfolio, newBlock } from '@/components/bento';
-import type { UploadState } from '@/components/bento/grid';
+import { PreviewPortfolio } from '@/components/bento';
+import { MEDIA_FILES } from '@/components/bento/file-input';
+import type { UploadState } from '@/hooks/use-block-editing';
 import { EditorViewport } from './viewport';
 
 // bento's wording when a save fails.
@@ -26,7 +27,7 @@ const SAVE_ERROR = "Couldn't save Bento. Try again, or refresh the page.";
 const CONFLICT_ERROR =
   'Your Bento was changed somewhere else. Reload to see the latest.';
 
-export default function PreviewClient({ messageTip }: { messageTip?: string }) {
+export default function PreviewClient() {
   const {
     pageQuery,
     usernameQuery,
@@ -35,9 +36,6 @@ export default function PreviewClient({ messageTip }: { messageTip?: string }) {
     userProfileQuery,
   } = usePageActions();
   const [localPage, setLocalPage] = useState<PageData>();
-  const [localProfilePicture, setLocalProfilePicture] = useState<
-    string | undefined
-  >();
   const [viewMode, setViewMode] = useState<ViewMode>('desktop');
   // The latest page, for edits that land after an upload or fetch finishes.
   const pageRef = useRef<PageData | undefined>(undefined);
@@ -63,17 +61,7 @@ export default function PreviewClient({ messageTip }: { messageTip?: string }) {
     }
   }, [pageQuery.data?.page]);
 
-  const { data: session } = useSession();
-
-  useEffect(() => {
-    const profilePic =
-      userProfileQuery.data?.profile?.image ||
-      session?.user?.image ||
-      undefined;
-    setLocalProfilePicture(profilePic);
-  }, [userProfileQuery.data?.profile?.image, session]);
-
-  const profilePicture = localProfilePicture;
+  const profilePicture = userProfileQuery.data?.profile?.image;
 
   // Saved a second after the last edit, at the latest every 8 seconds of
   // continuous editing, and whenever the tab is hidden or closed.
@@ -137,11 +125,6 @@ export default function PreviewClient({ messageTip }: { messageTip?: string }) {
   const undo = () => travel(undoStack, redoStack);
   const redo = () => travel(redoStack, undoStack);
 
-  const handleImageChange = (newImageUrl: string | null) => {
-    setLocalProfilePicture(newImageUrl || undefined);
-    userProfileQuery.refetch();
-  };
-
   const handleAddBlock = (
     type: BlockType,
     data?: Record<string, unknown>,
@@ -193,12 +176,11 @@ export default function PreviewClient({ messageTip }: { messageTip?: string }) {
   // can still be a plain link.
   const addMapFromLink = async (url: string) => {
     try {
-      const response = await fetch(
-        `/api/map-link?url=${encodeURIComponent(url)}`
-      );
-      if (!response.ok) return false;
-      const place: { location: string; lat: number; lng: number } =
-        await response.json();
+      const place = await apiFetch<{
+        location: string;
+        lat: number;
+        lng: number;
+      }>(`/api/map-link?url=${encodeURIComponent(url)}`);
       handleAddBlock('MAP', place);
       return true;
     } catch {
@@ -382,7 +364,7 @@ export default function PreviewClient({ messageTip }: { messageTip?: string }) {
         ref={fileInput}
         type="file"
         multiple
-        accept="image/*,video/mp4,video/webm,video/quicktime"
+        accept={MEDIA_FILES}
         className="hidden"
         onChange={(e) => {
           addMedia(Array.from(e.target.files ?? []));
@@ -390,26 +372,6 @@ export default function PreviewClient({ messageTip }: { messageTip?: string }) {
         }}
       />
       <div className="flex flex-1 flex-col">
-        {messageTip && (
-          <div className="mx-auto w-full max-w-3xl px-4 pt-4 md:px-0">
-            <div className="flex items-start rounded-md border border-amber-200 bg-amber-50 p-4 text-amber-800">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="mr-2 mt-0.5 h-5 w-5"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              <p>{messageTip}</p>
-            </div>
-          </div>
-        )}
-
         <EditorViewport viewMode={viewMode}>
           {(mode) => (
             <PreviewPortfolio
@@ -417,12 +379,13 @@ export default function PreviewClient({ messageTip }: { messageTip?: string }) {
               profilePicture={profilePicture}
               isEditMode={true}
               onChangePage={handlePageChange}
-              onImageChange={handleImageChange}
+              onImageChange={() => userProfileQuery.refetch()}
               username={usernameQuery.data?.username}
               viewMode={mode}
               uploads={uploads}
               fetchingIds={fetchingIds}
               anchorRef={anchorRef}
+              isSaving={savePageMutation.isPending}
             />
           )}
         </EditorViewport>

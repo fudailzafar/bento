@@ -199,6 +199,9 @@ export function CropEditor({
               />
             )}
             <div
+              // On phones this sits in the edit sheet: moving the picture
+              // must not drag the sheet too.
+              data-vaul-no-drag
               className={`${NO_DRAG} pointer-events-auto absolute inset-0 cursor-move touch-none`}
               onPointerDown={(e) => {
                 e.currentTarget.setPointerCapture(e.pointerId);

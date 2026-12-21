@@ -86,8 +86,18 @@ export function parseBlockData<T extends BlockType>(
   type: T,
   data: unknown
 ): z.infer<(typeof BLOCK_DATA_SCHEMAS)[T]> {
-  return BLOCK_DATA_SCHEMAS[type].parse(data);
+  return BLOCK_DATA_SCHEMAS[type].parse(data) as z.infer<
+    (typeof BLOCK_DATA_SCHEMAS)[T]
+  >;
 }
+
+// What a widget of this kind holds. Everything is optional: a widget being
+// filled in, or one saved long ago, may lack any of it.
+export type BlockData<T extends BlockType> = Partial<
+  z.infer<(typeof BLOCK_DATA_SCHEMAS)[T]>
+>;
+export const dataOf = <T extends BlockType>(block: Block) =>
+  block.data as BlockData<T>;
 
 export function defaultBlockData(type: BlockType) {
   switch (type) {
@@ -125,6 +135,23 @@ export const BlockSchema = z.object({
   data: z.record(z.string(), z.any()),
 });
 export type Block = z.infer<typeof BlockSchema>;
+
+export function newBlock(
+  type: BlockType,
+  y: number,
+  data?: Record<string, unknown>
+): Block {
+  const isTitle = type === 'SECTION_TITLE';
+  return {
+    id: crypto.randomUUID(),
+    type,
+    x: 0,
+    y,
+    w: isTitle ? 4 : 1,
+    h: isTitle ? 1 : 2,
+    data: { ...defaultBlockData(type), ...data },
+  };
+}
 
 export const PageDataSchema = z.object({
   name: z.string().max(200).nullish(),
