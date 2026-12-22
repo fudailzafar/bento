@@ -48,6 +48,23 @@ export function plainRich(source: string) {
     .join('');
 }
 
+// Cuts marked-up text to its first `max` visible characters, keeping the
+// formatting of what is left.
+export function truncateRich(source: string, max: number) {
+  let left = max;
+  let out = '';
+  for (const span of parseRich(source)) {
+    if (left <= 0) break;
+    const text = span.text.slice(0, left);
+    left -= text.length;
+    let piece = escapeRich(text);
+    if (span.italic) piece = `*${piece}*`;
+    if (span.bold) piece = `**${piece}**`;
+    out += piece;
+  }
+  return out;
+}
+
 // Builds the editing surface's nodes from a note, without touching innerHTML.
 export function renderRichInto(root: HTMLElement, source: string) {
   root.replaceChildren();

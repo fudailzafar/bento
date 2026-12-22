@@ -1,12 +1,25 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { BlurFadeText } from '@/components/magicui';
 import { useProfileEntrance } from './profile-entrance';
 import { ProfileImageField } from '@/components/bento/editing';
 import { toast } from 'sonner';
 import confetti from 'canvas-confetti';
 import { getDomainUrl } from '@/lib/utils';
+import {
+  plainRich,
+  renderRichInto,
+  richHtmlFromPaste,
+  serializeRich,
+  truncateRich,
+} from '@/lib/rich-text';
+import { RichText } from '@/components/bento/rich-text';
+
+const ABOUT_MAX = 280;
+
+// Visible characters in the bio's editing surface, line breaks included.
+const aboutLength = (el: HTMLElement) => plainRich(serializeRich(el)).length;
 
 interface HeaderData {
   name?: string | null;
@@ -43,6 +56,14 @@ export function Header({
   const nameRef = useRef<HTMLHeadingElement>(null);
   const aboutRef = useRef<HTMLParagraphElement>(null);
 
+  // The bio keeps **bold** and *italic*, so its surface is drawn from the
+  // saved text rather than typed over by React. Not while it's being edited.
+  useEffect(() => {
+    if (aboutRef.current && !isEditingAbout) {
+      renderRichInto(aboutRef.current, header.headline || '');
+    }
+  }, [header.headline, isEditingAbout, isEditMode]);
+
   const BLUR_FADE_DELAY = 0.04;
   const { column, avatar } = useProfileEntrance();
 
@@ -74,8 +95,8 @@ export function Header({
 
   const handleAboutBlur = () => {
     if (aboutRef.current && onChangeHeader) {
-      // innerText, not textContent, so line breaks are kept.
-      const newContent = (aboutRef.current.innerText || '').replace(/\n+$/, '');
+      // Bold, italic and line breaks are kept as marks.
+      const newContent = serializeRich(aboutRef.current);
       if (newContent !== (header.headline || '')) {
         onChangeHeader({ ...header, headline: newContent });
       }
@@ -132,7 +153,7 @@ export function Header({
       setIsEditingAbout(true);
       setTimeout(() => {
         if (aboutRef.current) {
-          setAboutCharCount(aboutRef.current.textContent?.length || 0);
+          setAboutCharCount(aboutLength(aboutRef.current));
           aboutRef.current.focus();
           const range = document.createRange();
           range.selectNodeContents(aboutRef.current);
@@ -209,19 +230,19 @@ export function Header({
               onClick={enableAboutEditing}
               onFocus={() => {
                 setIsEditingAbout(true);
-                setAboutCharCount(aboutRef.current?.textContent?.length || 0);
+                if (aboutRef.current) {
+                  setAboutCharCount(aboutLength(aboutRef.current));
+                }
               }}
               onBlur={handleAboutBlur}
               onKeyDown={(e) => handleKeyDown('about', e)}
               onInput={(e) => {
                 const target = e.currentTarget;
-                const currentLength = target.textContent?.length || 0;
-                setAboutCharCount(currentLength);
-
-                if (target.textContent && target.textContent.length > 280) {
-                  target.textContent = target.textContent.slice(0, 280);
-                  setAboutCharCount(280);
-                  // Move cursor to end
+                const source = serializeRich(target);
+                if (plainRich(source).length > ABOUT_MAX) {
+                  // Over the limit: keep the first 280 characters, formatting
+                  // and all, and put the caret at the end.
+                  renderRichInto(target, truncateRich(source, ABOUT_MAX));
                   const range = document.createRange();
                   const selection = window.getSelection();
                   range.selectNodeContents(target);
@@ -229,10 +250,25 @@ export function Header({
                   selection?.removeAllRanges();
                   selection?.addRange(range);
                 }
+                setAboutCharCount(aboutLength(target));
               }}
-            >
-              {header.headline || ''}
-            </p>
+              onPaste={(e) => {
+                e.preventDefault();
+                // Bold and italic survive a paste; links, colours and the
+                // rest are dropped.
+                const html = e.clipboardData.getData('text/html');
+                const rich = html ? richHtmlFromPaste(html) : null;
+                if (rich) {
+                  document.execCommand('insertHTML', false, rich);
+                } else {
+                  document.execCommand(
+                    'insertText',
+                    false,
+                    e.clipboardData.getData('text/plain')
+                  );
+                }
+              }}
+            />
             {aboutCharCount >= 225 && (
               <div
                 className="mt-1 p-2 text-xs font-semibold transition-colors duration-200"
@@ -240,7 +276,7 @@ export function Header({
                   color: `rgb(${Math.max(160, 191 - (aboutCharCount - 225) * 0.8)}, ${Math.max(160, 191 - (aboutCharCount - 225) * 0.8)}, ${Math.max(160, 191 - (aboutCharCount - 225) * 0.8)})`,
                 }}
               >
-                {aboutCharCount}/280 characters
+                {aboutCharCount}/{ABOUT_MAX} characters
               </div>
             )}
           </div>
@@ -253,7 +289,9 @@ export function Header({
             }
             delay={BLUR_FADE_DELAY}
             text={header.headline || ''}
-          />
+          >
+            <RichText text={header.headline || ''} />
+          </BlurFadeText>
         )}
       </div>
       <div

@@ -155,7 +155,8 @@ export function newBlock(
 
 export const PageDataSchema = z.object({
   name: z.string().max(200).nullish(),
-  headline: z.string().max(500).nullish(),
+  // 280 visible characters; the rest is room for **bold** and *italic* marks.
+  headline: z.string().max(1500).nullish(),
   bio: z.string().max(5000).nullish(),
   website: z.string().max(URL_MAX).nullish(),
   email: z.string().max(320).nullish(),

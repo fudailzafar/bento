@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { plainRich } from '@/lib/rich-text';
 // Imported file by file, not through the folders' index files: those also
 // export the editor and onboarding, which visitors would then download.
 import { PublicPortfolio } from '@/components/bento/preview/public-portfolio';
@@ -27,11 +28,11 @@ export async function profileMetadata(username: string): Promise<Metadata> {
 
   return {
     title: `${page.name ?? 'Bento'}`,
-    description: page.headline ?? '',
+    description: plainRich(page.headline ?? ''),
     icons: { icon: profilePicture, shortcut: profilePicture },
     openGraph: {
       title: `${page.name ?? 'Bento'}`,
-      description: page.headline ?? '',
+      description: plainRich(page.headline ?? ''),
       images: [
         {
           url: `${SITE_URL}/${username}/og`,
@@ -70,7 +71,7 @@ export async function PublicProfile({
     '@type': 'Person',
     name: page.name,
     image: profilePicture,
-    jobTitle: page.headline,
+    jobTitle: page.headline && plainRich(page.headline),
     description: page.bio,
     email: page.email && `mailto:${page.email}`,
     url: `${SITE_URL}/${username}`,

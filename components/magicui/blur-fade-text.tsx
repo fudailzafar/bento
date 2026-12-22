@@ -6,6 +6,8 @@ import { useMemo } from 'react';
 
 interface BlurFadeTextProps {
   text: string;
+  // Shown in place of text, for formatted text; text still keys the animation.
+  children?: React.ReactNode;
   className?: string;
   variant?: {
     hidden: { y: number };
@@ -19,6 +21,7 @@ interface BlurFadeTextProps {
 }
 const BlurFadeText = ({
   text,
+  children,
   className,
   variant,
   characterDelay = 0.03,
@@ -73,7 +76,7 @@ const BlurFadeText = ({
           }}
           className={cn('inline-block', className)}
         >
-          {text}
+          {children ?? text}
         </motion.span>
       </AnimatePresence>
     </div>

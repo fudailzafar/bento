@@ -3,6 +3,7 @@
 import { PageData } from '@/lib';
 import { BentoGrid } from '../grid';
 import { useProfileEntrance } from './profile-entrance';
+import { RichText } from '../rich-text';
 
 // bento.me's profile column: avatar, name and bio. On load it fades in;
 // on desktop it also rises 40px and the avatar straightens from -8°.
@@ -46,7 +47,7 @@ function PublicProfile({
         </h1>
         {bio && (
           <p className="mt-3 whitespace-pre-line text-[#565656] xl:mt-3 xl:text-xl">
-            {bio}
+            <RichText text={bio} />
           </p>
         )}
       </div>

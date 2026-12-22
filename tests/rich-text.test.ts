@@ -5,6 +5,7 @@ import {
   parseQuote,
   parseRich,
   plainRich,
+  truncateRich,
 } from '@/lib/rich-text';
 
 describe('parseRich', () => {
@@ -46,5 +47,18 @@ describe('quotes', () => {
       body: 'Stay hungry.\nStay foolish.',
       cite: null,
     });
+  });
+});
+
+describe('truncateRich', () => {
+  it('counts only visible characters and keeps formatting', () => {
+    expect(truncateRich('ab **cd** *ef*', 5)).toBe('ab **cd**');
+    expect(truncateRich('ab **cdef**', 4)).toBe('ab **c**');
+    expect(plainRich(truncateRich('**x** '.repeat(200), 280))).toHaveLength(280);
+  });
+
+  it('leaves short text alone and keeps escaped marks', () => {
+    expect(truncateRich('a \\* b', 10)).toBe('a \\* b');
+    expect(truncateRich('1\n2', 280)).toBe('1\n2');
   });
 });
