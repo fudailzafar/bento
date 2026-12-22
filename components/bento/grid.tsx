@@ -317,6 +317,11 @@ export function BentoGrid({
       }
     >
       <Grid
+        // A fresh grid when the columns change (the window crosses 1280px).
+        // Kept, react-grid-layout first squeezes the 4-column layout into the
+        // old 2 columns and holds on to it, and that squeezed layout was then
+        // saved as the desktop one: every widget stacked in one column.
+        key={cols}
         className={cn(
           'layout',
           isEditMode && 'bento-spring',
