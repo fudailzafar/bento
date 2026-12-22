@@ -9,6 +9,7 @@ import { dataOf, newBlock, type Block } from '@/lib';
 import { MoveAbleIcon, PenIcon, TrashIcon } from '@/components/icons';
 import { isVideoMedia } from '@/lib/media';
 import { cn } from '@/lib/utils';
+import { useDragAutoScroll } from '@/hooks/use-drag-auto-scroll';
 import { useDragSwap } from '@/hooks/use-drag-swap';
 import { useDragTilt } from '@/hooks/use-drag-tilt';
 import { useBlockEditing, type UploadState } from '@/hooks/use-block-editing';
@@ -94,6 +95,7 @@ export function BentoGrid({
   const { wrapper, isWide, width } = useGridSize(mounted);
   const tilt = useDragTilt();
   const swap = useDragSwap();
+  const autoScroll = useDragAutoScroll();
 
   useEffect(() => {
     setMounted(true);
@@ -330,6 +332,7 @@ export function BentoGrid({
         onDragStart={(...args) => {
           swap.onDragStart(...args);
           tilt.onDragStart(...args);
+          autoScroll.onDragStart(...args);
         }}
         onDrag={(...args) => {
           swap.onDrag(...args);
@@ -338,6 +341,7 @@ export function BentoGrid({
         onDragStop={(layout, ...rest) => {
           swap.onDragStop(layout, ...rest);
           tilt.onDragStop(layout, ...rest);
+          autoScroll.onDragStop(layout, ...rest);
           if (isEditMode && !desktop) commitPhoneLayout(layout);
         }}
         isDraggable={isEditMode}
